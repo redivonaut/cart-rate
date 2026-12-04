@@ -28,7 +28,8 @@ function render() {
       nameDiv.textContent = escapeHtml(p.name);
       const metaDiv = document.createElement('div');
       metaDiv.className = 'product-meta';
-      metaDiv.innerHTML = `${p.store} &bull; $${p.price} &bull; $${p.unitPrice?.toFixed(2)}/100g &bull; ${new Date(p.timestamp).toLocaleDateString()}`;
+      const sourceTag = p.source === 'manual' ? ' <span class="source-tag">manual</span>' : '';
+      metaDiv.innerHTML = `${p.store} &bull; $${p.price} &bull; $${p.unitPrice?.toFixed(2)}/100g &bull; ${new Date(p.timestamp).toLocaleDateString()}${sourceTag}`;
       div.appendChild(delBtn);
       div.appendChild(nameDiv);
       div.appendChild(metaDiv);
@@ -82,6 +83,7 @@ function saveCurrentProduct() {
         const filtered = products.filter(p => {
           return !(p.store === data.store && namesMatch(p.name, data.name));
         });
+        data.source = 'manual';
         filtered.push(data);
         chrome.storage.local.set({ products: filtered.slice(-200) }, () => {
           status.textContent = 'Saved: ' + data.name;
@@ -192,9 +194,26 @@ function extractProductData() {
 }
 
 function namesMatch(nameA, nameB) {
-  const normalize = (n) => n.toLowerCase().replace(/[^a-z0-9\s]/g, '').replace(/\s+/g, ' ').trim();
-  const keyA = normalize(nameA).slice(0, 30);
-  const keyB = normalize(nameB).slice(0, 30);
+  const norm = (n) => n.toLowerCase().replace(/[^a-z0-9\s]/g, '').replace(/\s+/g, ' ').trim();
+  const a = norm(nameA);
+  const b = norm(nameB);
+  if (a === b) return true;
+
+  const aTokens = a.split('\s+');
+  const bTokens = b.split('\s+');
+  const aBrand = aTokens.slice(0, 2).join(' ');
+  const bBrand = bTokens.slice(0, 2).join(' ');
+  const aCore = aTokens.slice(2).join(' ');
+  const bCore = bTokens.slice(2).join(' ');
+
+  if (aBrand && bBrand && aBrand === bBrand && aCore && bCore) {
+    const short = aCore.length < bCore.length ? aCore : bCore;
+    const long = aCore.length < bCore.length ? bCore : aCore;
+    if (short.length >= 3 && long.includes(short)) return true;
+  }
+
+  const keyA = a.slice(0, 30);
+  const keyB = b.slice(0, 30);
   if (keyA === keyB) return true;
   if (keyA.length > 10 && keyB.length > 10) {
     return keyA.includes(keyB.slice(0, 15)) || keyB.includes(keyA.slice(0, 15));

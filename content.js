@@ -138,7 +138,8 @@
       store,
       url,
       unitPrice,
-      timestamp: Date.now()
+      timestamp: Date.now(),
+      source: 'auto'
     };
 
     chrome.storage.local.get('products', (result) => {
