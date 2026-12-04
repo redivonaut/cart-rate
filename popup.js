@@ -1,0 +1,201 @@
+document.addEventListener('DOMContentLoaded', () => {
+  render();
+  document.getElementById('save-btn').addEventListener('click', saveCurrentProduct);
+});
+
+function render() {
+  chrome.storage.local.get('products', (result) => {
+    const products = (result.products || []).slice().reverse();
+    const container = document.getElementById('product-list');
+    container.innerHTML = '';
+
+    if (products.length === 0) {
+      container.innerHTML = '<div class="empty">No products saved yet.</div>';
+      return;
+    }
+
+    products.forEach(p => {
+      const div = document.createElement('div');
+      div.className = 'product-item';
+      const delBtn = document.createElement('button');
+      delBtn.className = 'delete-btn';
+      delBtn.textContent = 'Delete';
+      delBtn.addEventListener('click', () => deleteProduct(p.id));
+      const nameDiv = document.createElement('div');
+      nameDiv.className = 'product-name';
+      nameDiv.textContent = escapeHtml(p.name);
+      const metaDiv = document.createElement('div');
+      metaDiv.className = 'product-meta';
+      metaDiv.innerHTML = `${p.store} &bull; $${p.price} &bull; $${p.unitPrice?.toFixed(2)}/100g &bull; ${new Date(p.timestamp).toLocaleDateString()}`;
+      div.appendChild(delBtn);
+      div.appendChild(nameDiv);
+      div.appendChild(metaDiv);
+      container.appendChild(div);
+    });
+  });
+}
+
+function escapeHtml(text) {
+  const div = document.createElement('div');
+  div.innerText = text;
+  return div.innerHTML;
+}
+
+window.deleteProduct = (id) => {
+  if (!confirm('Delete this saved price?')) return;
+  chrome.storage.local.get('products', (result) => {
+    const products = (result.products || []).filter(p => p.id !== id);
+    chrome.storage.local.set({ products }, render);
+  });
+};
+
+function saveCurrentProduct() {
+  const status = document.getElementById('save-status');
+  status.textContent = 'Saving...';
+
+  chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
+    const tab = tabs[0];
+    if (!tab) {
+      status.textContent = 'No active tab.';
+      return;
+    }
+
+    chrome.scripting.executeScript({
+      target: { tabId: tab.id },
+      func: extractProductData
+    }, (results) => {
+      if (!results || !results[0] || !results[0].result) {
+        status.textContent = 'Could not extract product data.';
+        return;
+      }
+
+      const data = results[0].result;
+      if (!data || !data.price || !data.grams || !data.name) {
+        status.textContent = 'Could not find price/size on this page.';
+        return;
+      }
+
+      chrome.storage.local.get('products', (result) => {
+        const products = result.products || [];
+        const filtered = products.filter(p => {
+          return !(p.store === data.store && namesMatch(p.name, data.name));
+        });
+        filtered.push(data);
+        chrome.storage.local.set({ products: filtered.slice(-200) }, () => {
+          status.textContent = 'Saved: ' + data.name;
+          setTimeout(() => { status.textContent = ''; }, 3000);
+          render();
+        });
+      });
+    });
+  });
+}
+
+function extractProductData() {
+  const getPrice = () => {
+    const sel = [
+      '.selling-price-list__item__price--sale__value',
+      '.price__value',
+      '.selling-price-list__item__price',
+      '.price-characteristic',
+      '.price__current',
+      '[itemprop="price"]',
+      '.product-price'
+    ];
+    let el = null;
+    for (let i = 0; i < sel.length; i++) {
+      el = document.querySelector(sel[i]);
+      if (el) break;
+    }
+    if (!el) return null;
+    if (el.classList.contains('price-characteristic')) {
+      const parent = el.parentElement;
+      const mantissa = parent ? parent.querySelector('.price-mantissa') : null;
+      const cents = mantissa ? mantissa.innerText.replace(/[^0-9]/g, '') : '';
+      return parseFloat(el.innerText + (cents ? '.' + cents : '')) || null;
+    }
+    const text = el.innerText || el.getAttribute('content') || '';
+    const m = text.match(/(\d+(?:\.\d+)?)/);
+    return m ? parseFloat(m[1]) : null;
+  };
+
+  const getSizeGrams = () => {
+    const sel = [
+      '.product-name__item--package-size',
+      '[data-testid="package-size"]',
+      '.package-size',
+      '.package-amount'
+    ];
+    let el = null;
+    for (let i = 0; i < sel.length; i++) {
+      el = document.querySelector(sel[i]);
+      if (el) break;
+    }
+    const re = /(\d+(?:\.\d+)?)\s*(g|kg)\b/i;
+    if (el) {
+      const match = el.innerText.match(re);
+      if (match) {
+        const val = parseFloat(match[1]);
+        return match[2].toLowerCase() === 'kg' ? val * 1000 : val;
+      }
+    }
+    // Fallback: package weight printed in the product title
+    const h1 = document.querySelector('h1');
+    if (h1) {
+      const match = h1.innerText.match(re);
+      if (match) {
+        const val = parseFloat(match[1]);
+        return match[2].toLowerCase() === 'kg' ? val * 1000 : val;
+      }
+    }
+    return null;
+  };
+
+  const getStore = () => {
+    const host = window.location.hostname;
+    if (host.includes('atlanticsuperstore')) return 'Atlantic Superstore';
+    if (host.includes('realcanadiansuperstore')) return 'Real Canadian Superstore';
+    if (host.includes('nofrills')) return 'No Frills';
+    if (host.includes('loblaws')) return 'Loblaws';
+    if (host.includes('sobeys')) return 'Sobeys';
+    if (host.includes('walmart')) return 'Walmart';
+    return host;
+  };
+
+  const getProductName = () => {
+    const h1 = document.querySelector('h1');
+    return h1 ? h1.innerText.trim() : '';
+  };
+
+  const price = getPrice();
+  const grams = getSizeGrams();
+  const name = getProductName();
+  const store = getStore();
+  const url = window.location.href;
+
+  if (!price || !grams || !name) return null;
+
+  const unitPrice = (price / grams) * 100;
+
+  return {
+    id: Date.now() + Math.random(),
+    name,
+    price,
+    grams,
+    store,
+    url,
+    unitPrice,
+    timestamp: Date.now()
+  };
+}
+
+function namesMatch(nameA, nameB) {
+  const normalize = (n) => n.toLowerCase().replace(/[^a-z0-9\s]/g, '').replace(/\s+/g, ' ').trim();
+  const keyA = normalize(nameA).slice(0, 30);
+  const keyB = normalize(nameB).slice(0, 30);
+  if (keyA === keyB) return true;
+  if (keyA.length > 10 && keyB.length > 10) {
+    return keyA.includes(keyB.slice(0, 15)) || keyB.includes(keyA.slice(0, 15));
+  }
+  return false;
+}

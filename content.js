@@ -1,0 +1,248 @@
+(function() {
+  'use strict';
+
+  const BADGE_STYLE = 'background:#005ba8;color:#fff;padding:2px 6px;border-radius:4px;font-size:0.8rem;font-weight:700;margin-left:8px;white-space:nowrap;';
+  const COMPARE_BADGE_STYLE = 'background:#d90429;color:#fff;padding:4px 8px;border-radius:4px;font-size:0.75rem;font-weight:700;margin-left:8px;cursor:pointer;white-space:nowrap;';
+
+  /* Selectors used across the 6 Canadian grocery domains:
+   * Loblaw stack (Loblaws, Real Canadian Superstore, No Frills, Atlantic Superstore)
+   * Walmart.ca (.price-characteristic + .price-mantissa)
+   * Sobeys.ca */
+  const PRICE_SELECTORS = [
+    '.selling-price-list__item__price--sale__value', // Loblaw stack: sale price
+    '.price__value',                                 // Loblaw stack: current price
+    '.selling-price-list__item__price',              // Loblaw stack: generic
+    '.price-characteristic',                         // Walmart: dollars part
+    '.price__current',
+    '[itemprop="price"]',
+    '.product-price'
+  ];
+
+  const SIZE_SELECTORS = [
+    '.product-name__item--package-size',             // Loblaw stack
+    '[data-testid="package-size"]',
+    '.package-size',
+    '.package-amount'
+  ];
+
+  const WEIGHT_RE = /(\d+(?:\.\d+)?)\s*(g|kg)\b/i;
+
+  function firstEl(selectors) {
+    for (let i = 0; i < selectors.length; i++) {
+      const el = document.querySelector(selectors[i]);
+      if (el) return el;
+    }
+    return null;
+  }
+
+  function parseMoney(text) {
+    const m = String(text).match(/(\d+(?:\.\d+)?)/);
+    return m ? parseFloat(m[1]) : null;
+  }
+
+  function toGrams(match) {
+    const val = parseFloat(match[1]);
+    return match[2].toLowerCase() === 'kg' ? val * 1000 : val;
+  }
+
+  function getPrice() {
+    const el = firstEl(PRICE_SELECTORS);
+    if (!el) return null;
+    // Walmart splits dollars/cents across two spans
+    if (el.classList.contains('price-characteristic')) {
+      const parent = el.parentElement;
+      const mantissa = parent ? parent.querySelector('.price-mantissa') : null;
+      const cents = mantissa ? mantissa.innerText.replace(/[^0-9]/g, '') : '';
+      return parseFloat(el.innerText + (cents ? '.' + cents : '')) || null;
+    }
+    const text = el.innerText || el.getAttribute('content') || '';
+    return parseMoney(text);
+  }
+
+  function getSizeGrams() {
+    const sizeEl = firstEl(SIZE_SELECTORS);
+    if (sizeEl) {
+      const match = sizeEl.innerText.match(WEIGHT_RE);
+      if (match) return toGrams(match);
+    }
+    // Fallback: package weight printed in the product title
+    const h1 = document.querySelector('h1');
+    if (h1) {
+      const match = h1.innerText.match(WEIGHT_RE);
+      if (match) return toGrams(match);
+    }
+    // Fallback: first weight mention anywhere on the page
+    const bodyMatch = document.body.innerText.match(WEIGHT_RE);
+    if (bodyMatch) return toGrams(bodyMatch);
+    return null;
+  }
+
+  function getStore() {
+    const host = window.location.hostname;
+    if (host.includes('atlanticsuperstore')) return 'Atlantic Superstore';
+    if (host.includes('realcanadiansuperstore')) return 'Real Canadian Superstore';
+    if (host.includes('nofrills')) return 'No Frills';
+    if (host.includes('loblaws')) return 'Loblaws';
+    if (host.includes('sobeys')) return 'Sobeys';
+    if (host.includes('walmart')) return 'Walmart';
+    return host;
+  }
+
+  function getProductName() {
+    const h1 = document.querySelector('h1');
+    return h1 ? h1.innerText.trim() : '';
+  }
+
+  function normalizeName(name) {
+    return name.toLowerCase().replace(/[^a-z0-9\s]/g, '').replace(/\s+/g, ' ').trim();
+  }
+
+  function getNameKey(name) {
+    return normalizeName(name).slice(0, 30);
+  }
+
+  function namesMatch(nameA, nameB) {
+    const keyA = getNameKey(nameA);
+    const keyB = getNameKey(nameB);
+    if (keyA === keyB) return true;
+    if (keyA.length > 10 && keyB.length > 10) {
+      return keyA.includes(keyB.slice(0, 15)) || keyB.includes(keyA.slice(0, 15));
+    }
+    return false;
+  }
+
+  function saveProduct(name, price, grams, store, url, unitPrice) {
+    const product = {
+      id: Date.now() + Math.random(),
+      name,
+      price,
+      grams,
+      store,
+      url,
+      unitPrice,
+      timestamp: Date.now()
+    };
+
+    chrome.storage.local.get('products', (result) => {
+      const products = result.products || [];
+      const filtered = products.filter(p => {
+        return !(p.store === store && namesMatch(p.name, name));
+      });
+      filtered.push(product);
+      chrome.storage.local.set({ products: filtered.slice(-200) });
+    });
+  }
+
+  function findComparisons(currentName, currentStore, currentUnitPrice, callback) {
+    chrome.storage.local.get('products', (result) => {
+      const products = result.products || [];
+      const matches = products.filter(p => {
+        if (p.store === currentStore) return false;
+        return namesMatch(p.name, currentName);
+      });
+      callback(matches);
+    });
+  }
+
+  function showComparisonBadge(matches, currentUnitPrice, currentName) {
+    const existing = document.querySelector('.unit-compare-badge');
+    if (existing) existing.remove();
+
+    const badge = document.createElement('span');
+    badge.className = 'unit-compare-badge';
+    badge.style.cssText = COMPARE_BADGE_STYLE;
+
+    const parts = matches.slice(0, 3).map(m => {
+      const savings = currentUnitPrice && m.unitPrice
+        ? ((currentUnitPrice - m.unitPrice) / currentUnitPrice * 100).toFixed(0)
+        : '';
+      return m.store + ' $' + m.unitPrice.toFixed(2) + '/100g' + (savings ? ' (' + savings + '% lower)' : '');
+    });
+
+    badge.innerHTML = 'Compare: ' + parts.join(' | ');
+    badge.title = 'Click to see all saved prices for this product';
+
+    badge.onclick = () => {
+      chrome.storage.local.get('products', (result) => {
+        const products = result.products || [];
+        const all = products.filter(p => namesMatch(p.name, currentName));
+        all.sort((a, b) => b.timestamp - a.timestamp);
+
+        let msg = 'Price history:\n';
+        all.forEach(p => {
+          msg += p.store + ': $' + p.price + ' ($' + p.unitPrice.toFixed(2) + '/100g) - ' + new Date(p.timestamp).toLocaleDateString() + '\n';
+        });
+        alert(msg);
+      });
+    };
+
+    const priceEl = firstEl(PRICE_SELECTORS);
+    if (priceEl) {
+      priceEl.parentElement?.appendChild(badge);
+    }
+  }
+
+  function hasExistingUnitPrice() {
+    return document.body.innerText.includes('/ 100g') || document.body.innerText.includes('/100g') || document.body.innerText.includes('/ kg') || document.body.innerText.includes('/kg');
+  }
+
+  let injected = false;
+
+  function run() {
+    if (injected) return true;
+
+    const price = getPrice();
+    const grams = getSizeGrams();
+    const name = getProductName();
+    const store = getStore();
+    const url = window.location.href;
+
+    if (!price || !grams || !name) return false; // page not hydrated yet; keep polling
+
+    const unitPrice = (price / grams) * 100;
+
+    saveProduct(name, price, grams, store, url, unitPrice);
+
+    findComparisons(name, store, unitPrice, (matches) => {
+      if (matches.length > 0) showComparisonBadge(matches, unitPrice, name);
+    });
+
+    if (!hasExistingUnitPrice()) {
+      const priceEl = firstEl(PRICE_SELECTORS);
+      if (priceEl && !priceEl.dataset.unitBadge) {
+        const badge = document.createElement('span');
+        badge.textContent = '$' + unitPrice.toFixed(2) + ' / 100g';
+        badge.style.cssText = BADGE_STYLE;
+        priceEl.dataset.unitBadge = '1';
+        priceEl.parentElement?.appendChild(badge);
+      }
+    }
+
+    injected = true;
+    return true;
+  }
+
+  function start() {
+    if (run()) return;
+    // Grocery product pages hydrate client-side: retry for ~20s so the badge
+    // appears once the price/size elements exist.
+    let attempts = 0;
+    const timer = setInterval(() => {
+      if (run() || ++attempts >= 20) clearInterval(timer);
+    }, 1000);
+  }
+
+  start();
+
+  // Re-run on SPA navigation (URL change) and keep trying while hydrating.
+  let lastUrl = location.href;
+  new MutationObserver(() => {
+    if (location.href !== lastUrl) {
+      lastUrl = location.href;
+      injected = false;
+      start();
+    } else if (!injected) {
+      start();
+    }
+  }).observe(document, { subtree: true, childList: true });
+})();

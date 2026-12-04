@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Unit Price Badge</title>
+  <style>
+    body { font-family: sans-serif; padding: 12px; width: 320px; }
+    h3 { margin-top: 0; font-size: 1rem; color: #111; }
+    .store { margin: 6px 0; font-size: 0.85rem; }
+    .on { color: #005ba8; font-weight: 700; }
+    #product-list { margin-top: 16px; max-height: 260px; overflow-y: auto; }
+    .product-item { border-bottom: 1px solid #eee; padding: 8px 0; font-size: 0.85rem; }
+    .product-item:last-child { border-bottom: none; }
+    .product-name { font-weight: 600; color: #111; }
+    .product-meta { color: #444; font-size: 0.8rem; margin-top: 2px; }
+    .delete-btn { background: #d90429; color: #fff; border: none; padding: 2px 6px; border-radius: 3px; cursor: pointer; font-size: 0.75rem; float: right; }
+    .delete-btn:hover { background: #a00; }
+    .empty { color: #999; font-size: 0.8rem; font-style: italic; }
+  </style>
+</head>
+<body>
+  <h3>Unit Price Badge</h3>
+  <div id="stores">
+    <div class="store">Atlantic Superstore <span class="on">ON</span></div>
+    <div class="store">No Frills <span class="on">ON</span></div>
+    <div class="store">Walmart <span class="on">ON</span></div>
+    <div class="store">Loblaws <span class="on">ON</span></div>
+    <div class="store">Real Canadian Superstore <span class="on">ON</span></div>
+    <div class="store">Sobeys <span class="on">ON</span></div>
+  </div>
+  <div style="margin-top:12px;">
+    <button id="save-btn" style="background:#005ba8;color:#fff;border:none;padding:8px 12px;border-radius:4px;font-size:0.85rem;cursor:pointer;width:100%;">
+      Save current product
+    </button>
+    <div id="save-status" style="font-size:0.75rem;color:#005ba8;margin-top:6px;"></div>
+  </div>
+  <div id="product-list"></div>
+  <script src="popup.js"></script>
+</body>
+</html>
