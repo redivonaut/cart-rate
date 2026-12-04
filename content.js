@@ -88,6 +88,17 @@
     return host;
   }
 
+  function getStoreKey() {
+    const host = window.location.hostname;
+    if (host.includes('atlanticsuperstore')) return 'atlanticsuperstore';
+    if (host.includes('realcanadiansuperstore')) return 'realcanadiansuperstore';
+    if (host.includes('nofrills')) return 'nofrills';
+    if (host.includes('loblaws')) return 'loblaws';
+    if (host.includes('sobeys')) return 'sobeys';
+    if (host.includes('walmart')) return 'walmart';
+    return null;
+  }
+
   function getProductName() {
     const h1 = document.querySelector('h1');
     return h1 ? h1.innerText.trim() : '';
@@ -129,6 +140,60 @@
     return false;
   }
 
+  // Settings state (loaded from chrome.storage.local)
+  let settings = {
+    stores: {
+      atlanticsuperstore: true,
+      realcanadiansuperstore: true,
+      nofrills: true,
+      loblaws: true,
+      sobeys: true,
+      walmart: true
+    },
+    threshold: 5,
+    unit: '100g',
+    autosave: true
+  };
+
+  function loadSettings() {
+    return new Promise((resolve) => {
+      chrome.storage.local.get('settings', (result) => {
+        if (result.settings) {
+          settings = { ...settings, ...result.settings };
+          if (result.settings.stores) {
+            settings.stores = { ...settings.stores, ...result.settings.stores };
+          }
+        }
+        resolve();
+      });
+    });
+  }
+
+  function unitMultiplier(unit) {
+    if (unit === '100g') return 100;
+    if (unit === '1kg') return 1000;
+    if (unit === 'each') return 1;
+    return 100;
+  }
+
+  function formatUnitPrice(unitPrice, unit) {
+    if (unit === 'each') return '$' + unitPrice.toFixed(2);
+    const label = unit === '1kg' ? '/kg' : '/100g';
+    return '$' + unitPrice.toFixed(2) + label;
+  }
+
+  function getStoreKeyFromName(storeName) {
+    const map = {
+      'Atlantic Superstore': 'atlanticsuperstore',
+      'Real Canadian Superstore': 'realcanadiansuperstore',
+      'No Frills': 'nofrills',
+      'Loblaws': 'loblaws',
+      'Sobeys': 'sobeys',
+      'Walmart': 'walmart'
+    };
+    return map[storeName] || null;
+  }
+
   function saveProduct(name, price, grams, store, url, unitPrice) {
     const product = {
       id: Date.now() + Math.random(),
@@ -161,6 +226,7 @@
       const products = result.products || [];
       const matches = products.filter(p => {
         if (p.store === currentStore) return false;
+        if (!settings.stores || !settings.stores[getStoreKeyFromName(p.store)]) return false;
         return namesMatch(p.name, currentName);
       });
       callback(matches);
@@ -171,15 +237,25 @@
     const existing = document.querySelector('.unit-compare-badge');
     if (existing) existing.remove();
 
+    const threshold = settings.threshold || 0;
+    const filtered = matches.filter(m => {
+      if (!currentUnitPrice || !m.unitPrice) return true;
+      const diffPct = Math.abs((currentUnitPrice - m.unitPrice) / currentUnitPrice * 100);
+      return diffPct >= threshold;
+    });
+
+    if (filtered.length === 0) return;
+
     const badge = document.createElement('span');
     badge.className = 'unit-compare-badge';
     badge.style.cssText = COMPARE_BADGE_STYLE;
 
-    const parts = matches.slice(0, 3).map(m => {
+    const parts = filtered.slice(0, 3).map(m => {
       const savings = currentUnitPrice && m.unitPrice
         ? ((currentUnitPrice - m.unitPrice) / currentUnitPrice * 100).toFixed(0)
         : '';
-      return m.store + ' $' + m.unitPrice.toFixed(2) + '/100g' + (savings ? ' (' + savings + '% lower)' : '');
+      const label = settings.unit === 'each' ? m.unitPrice.toFixed(2) : m.unitPrice.toFixed(2) + (settings.unit === '1kg' ? '/kg' : '/100g');
+      return m.store + ' $' + label + (savings ? ' (' + savings + '% lower)' : '');
     });
 
     badge.innerHTML = 'Compare: ' + parts.join(' | ');
@@ -211,8 +287,13 @@
 
   let injected = false;
 
-  function run() {
+  async function run() {
     if (injected) return true;
+
+    const storeKey = getStoreKey();
+    if (storeKey && settings.stores && settings.stores[storeKey] === false) {
+      return true;
+    }
 
     const price = getPrice();
     const grams = getSizeGrams();
@@ -222,9 +303,12 @@
 
     if (!price || !grams || !name) return false; // page not hydrated yet; keep polling
 
-    const unitPrice = (price / grams) * 100;
+    const mult = unitMultiplier(settings.unit);
+    const unitPrice = (price / grams) * mult;
 
-    saveProduct(name, price, grams, store, url, unitPrice);
+    if (settings.autosave) {
+      saveProduct(name, price, grams, store, url, unitPrice);
+    }
 
     findComparisons(name, store, unitPrice, (matches) => {
       if (matches.length > 0) showComparisonBadge(matches, unitPrice, name);
@@ -234,7 +318,7 @@
       const priceEl = firstEl(PRICE_SELECTORS);
       if (priceEl && !priceEl.dataset.unitBadge) {
         const badge = document.createElement('span');
-        badge.textContent = '$' + unitPrice.toFixed(2) + ' / 100g';
+        badge.textContent = formatUnitPrice(unitPrice, settings.unit);
         badge.style.cssText = BADGE_STYLE;
         priceEl.dataset.unitBadge = '1';
         priceEl.parentElement?.appendChild(badge);
@@ -255,7 +339,9 @@
     }, 1000);
   }
 
-  start();
+  loadSettings().then(() => {
+    start();
+  });
 
   // Re-run on SPA navigation (URL change) and keep trying while hydrating.
   let lastUrl = location.href;
@@ -263,9 +349,13 @@
     if (location.href !== lastUrl) {
       lastUrl = location.href;
       injected = false;
-      start();
+      loadSettings().then(() => {
+    start();
+  });
     } else if (!injected) {
-      start();
+      loadSettings().then(() => {
+    start();
+  });
     }
   }).observe(document, { subtree: true, childList: true });
 })();

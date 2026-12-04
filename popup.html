@@ -16,6 +16,15 @@
     .delete-btn:hover { background: #a00; }
     .empty { color: #999; font-size: 0.8rem; font-style: italic; }
     .source-tag { background: #005ba8; color: #fff; font-size: 0.65rem; padding: 1px 4px; border-radius: 3px; margin-left: 6px; vertical-align: middle; }
+    .price-history { margin-top: 6px; padding: 6px 8px; background: #f7f7f7; border: 1px solid #ddd; border-radius: 4px; font-size: 0.8rem; }
+    .price-history .history-header { font-weight: 700; color: #111; margin-bottom: 4px; }
+    .price-history .history-cheapest { color: #005ba8; font-weight: 600; margin-bottom: 6px; font-size: 0.85rem; }
+    .price-history .history-list { display: flex; flex-direction: column; gap: 4px; }
+    .price-history .history-item { display: flex; justify-content: space-between; align-items: center; padding: 3px 0; border-bottom: 1px solid #e5e5e5; }
+    .price-history .history-item:last-child { border-bottom: none; }
+    .price-history .history-store { font-weight: 600; color: #333; }
+    .price-history .history-price { color: #005ba8; font-weight: 600; }
+    .price-history .history-date { color: #888; font-size: 0.75rem; }
   </style>
 </head>
 <body>
@@ -36,6 +45,9 @@
     <div id="save-status" style="font-size:0.75rem;color:#005ba8;margin-top:6px;"></div>
   </div>
   <div id="product-list"></div>
+  <div style="margin-top:12px; font-size:0.8rem; color:#666; border-top:1px solid #eee; padding-top:8px;">
+    <a id="settings-link" href="settings.html" style="color:#005ba8; text-decoration:none;">⚙ Settings</a>
+  </div>
   <script src="popup.js"></script>
 </body>
 </html>

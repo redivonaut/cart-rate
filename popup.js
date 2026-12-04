@@ -22,10 +22,14 @@ function render() {
       const delBtn = document.createElement('button');
       delBtn.className = 'delete-btn';
       delBtn.textContent = 'Delete';
-      delBtn.addEventListener('click', () => deleteProduct(p.id));
+      delBtn.addEventListener('click', (e) => { e.stopPropagation(); deleteProduct(p.id); });
+
       const nameDiv = document.createElement('div');
       nameDiv.className = 'product-name';
       nameDiv.textContent = escapeHtml(p.name);
+      nameDiv.style.cursor = 'pointer';
+      nameDiv.addEventListener('click', () => toggleHistory(p.name, div));
+
       const metaDiv = document.createElement('div');
       metaDiv.className = 'product-meta';
       const sourceTag = p.source === 'manual' ? ' <span class="source-tag">manual</span>' : '';
@@ -33,8 +37,43 @@ function render() {
       div.appendChild(delBtn);
       div.appendChild(nameDiv);
       div.appendChild(metaDiv);
+
+      const historyDiv = document.createElement('div');
+      historyDiv.className = 'price-history';
+      historyDiv.style.display = 'none';
+      div.appendChild(historyDiv);
+
       container.appendChild(div);
     });
+  });
+}
+
+function toggleHistory(name, containerDiv) {
+  const historyDiv = containerDiv.querySelector('.price-history');
+  if (historyDiv.style.display === 'block') {
+    historyDiv.style.display = 'none';
+    return;
+  }
+  chrome.storage.local.get('products', (result) => {
+    const all = (result.products || []).filter(p => namesMatch(p.name, name));
+    all.sort((a, b) => b.timestamp - a.timestamp);
+
+    const cheapest = all.reduce((min, p) => (p.unitPrice < min.unitPrice ? p : min), all[0]);
+
+    let html = '<div class="history-header">Price history</div>';
+    html += '<div class="history-cheapest">Cheapest: ' + cheapest.store + ' $' + cheapest.unitPrice.toFixed(2) + '/100g</div>';
+    html += '<div class="history-list">';
+    all.forEach(p => {
+      const sourceTag = p.source === 'manual' ? ' <span class="source-tag">manual</span>' : '';
+      html += '<div class="history-item">' +
+        '<span class="history-store">' + escapeHtml(p.store) + sourceTag + '</span>' +
+        '<span class="history-price">$' + p.price + ' ($' + p.unitPrice.toFixed(2) + '/100g)</span>' +
+        '<span class="history-date">' + new Date(p.timestamp).toLocaleDateString() + '</span>' +
+        '</div>';
+    });
+    html += '</div>';
+    historyDiv.innerHTML = html;
+    historyDiv.style.display = 'block';
   });
 }
 
