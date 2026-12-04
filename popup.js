@@ -1,6 +1,9 @@
 document.addEventListener('DOMContentLoaded', () => {
   render();
   document.getElementById('save-btn').addEventListener('click', saveCurrentProduct);
+  chrome.storage.local.get('confirmedMappings', (result) => {
+    window.confirmedMappings = result.confirmedMappings || {};
+  });
 });
 
 function render() {
@@ -65,15 +68,44 @@ function toggleHistory(name, containerDiv) {
     html += '<div class="history-list">';
     all.forEach(p => {
       const sourceTag = p.source === 'manual' ? ' <span class="source-tag">manual</span>' : '';
+      const confirmBtn = !p.id ? '' : ' <button class="confirm-btn" data-name1="'+escapeHtml(name)+'" data-name2="'+escapeHtml(p.name)+'" data-store1="'+escapeHtml(p.store)+'">Confirm match</button>';
       html += '<div class="history-item">' +
         '<span class="history-store">' + escapeHtml(p.store) + sourceTag + '</span>' +
         '<span class="history-price">$' + p.price + ' ($' + p.unitPrice.toFixed(2) + '/100g)</span>' +
         '<span class="history-date">' + new Date(p.timestamp).toLocaleDateString() + '</span>' +
+        confirmBtn +
         '</div>';
     });
     html += '</div>';
     historyDiv.innerHTML = html;
     historyDiv.style.display = 'block';
+
+    // Wire up confirm-match buttons
+    historyDiv.querySelectorAll('.confirm-btn').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const name1 = btn.dataset.name1;
+        const name2 = btn.dataset.name2;
+        confirmMatch(name1, name2);
+        btn.textContent = 'Confirmed ✓';
+        btn.disabled = true;
+      });
+    });
+  });
+}
+
+function confirmMatch(name1, name2) {
+  chrome.storage.local.get('confirmedMappings', (result) => {
+    const mappings = result.confirmedMappings || {};
+    const key1 = name1.toLowerCase();
+    const key2 = name2.toLowerCase();
+    mappings[key1] = key2;
+    mappings[key2] = key1;
+    chrome.storage.local.set({ confirmedMappings: mappings }, () => {
+      window.confirmedMappings = mappings;
+      // Re-render to refresh any open history panels
+      render();
+    });
   });
 }
 
@@ -232,24 +264,58 @@ function extractProductData() {
   };
 }
 
+function levenshtein(a, b) {
+  const matrix = [];
+  for (let i = 0; i <= b.length; i++) matrix[i] = [i];
+  for (let j = 0; j <= a.length; j++) matrix[0][j] = j;
+  for (let i = 1; i <= b.length; i++) {
+    for (let j = 1; j <= a.length; j++) {
+      if (b.charAt(i - 1) === a.charAt(j - 1)) {
+        matrix[i][j] = matrix[i - 1][j - 1];
+      } else {
+        matrix[i][j] = Math.min(matrix[i - 1][j - 1] + 1, matrix[i][j - 1] + 1, matrix[i - 1][j] + 1);
+      }
+    }
+  }
+  return matrix[b.length][a.length];
+}
+
+function similarity(a, b) {
+  const dist = levenshtein(a, b);
+  const maxLen = Math.max(a.length, b.length);
+  return maxLen === 0 ? 1 : 1 - dist / maxLen;
+}
+
 function namesMatch(nameA, nameB) {
   const norm = (n) => n.toLowerCase().replace(/[^a-z0-9\s]/g, '').replace(/\s+/g, ' ').trim();
   const a = norm(nameA);
   const b = norm(nameB);
   if (a === b) return true;
 
+  // Check user-confirmed name mappings first
+  if (window.confirmedMappings) {
+    const keyA = a.toLowerCase();
+    const keyB = b.toLowerCase();
+    if (window.confirmedMappings[keyA] === keyB || window.confirmedMappings[keyB] === keyA) return true;
+  }
+
+  // Brand-aware matching
   const aTokens = a.split('\s+');
   const bTokens = b.split('\s+');
   const aBrand = aTokens.slice(0, 2).join(' ');
   const bBrand = bTokens.slice(0, 2).join(' ');
   const aCore = aTokens.slice(2).join(' ');
   const bCore = bTokens.slice(2).join(' ');
-
   if (aBrand && bBrand && aBrand === bBrand && aCore && bCore) {
     const short = aCore.length < bCore.length ? aCore : bCore;
     const long = aCore.length < bCore.length ? bCore : aCore;
     if (short.length >= 3 && long.includes(short)) return true;
+    // Fuzzy match on core product name when brands match
+    if (similarity(aCore, bCore) > 0.75) return true;
   }
+
+  // Full-string fuzzy match as fallback
+  if (similarity(a, b) > 0.80) return true;
 
   const keyA = a.slice(0, 30);
   const keyB = b.slice(0, 30);
