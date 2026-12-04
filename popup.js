@@ -6,6 +6,8 @@ document.addEventListener('DOMContentLoaded', () => {
 function render() {
   chrome.storage.local.get('products', (result) => {
     const products = (result.products || []).slice().reverse();
+    const countEl = document.getElementById('saved-count');
+    if (countEl) countEl.textContent = products.length;
     const container = document.getElementById('product-list');
     container.innerHTML = '';
 

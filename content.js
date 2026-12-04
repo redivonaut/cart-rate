@@ -102,8 +102,26 @@
   }
 
   function namesMatch(nameA, nameB) {
-    const keyA = getNameKey(nameA);
-    const keyB = getNameKey(nameB);
+    const norm = (n) => n.toLowerCase().replace(/[^a-z0-9\s]/g, '').replace(/\s+/g, ' ').trim();
+    const a = norm(nameA);
+    const b = norm(nameB);
+    if (a === b) return true;
+
+    const aTokens = a.split('\s+');
+    const bTokens = b.split('\s+');
+    const aBrand = aTokens.slice(0, 2).join(' ');
+    const bBrand = bTokens.slice(0, 2).join(' ');
+    const aCore = aTokens.slice(2).join(' ');
+    const bCore = bTokens.slice(2).join(' ');
+
+    if (aBrand && bBrand && aBrand === bBrand && aCore && bCore) {
+      const short = aCore.length < bCore.length ? aCore : bCore;
+      const long = aCore.length < bCore.length ? bCore : aCore;
+      if (short.length >= 3 && long.includes(short)) return true;
+    }
+
+    const keyA = a.slice(0, 30);
+    const keyB = b.slice(0, 30);
     if (keyA === keyB) return true;
     if (keyA.length > 10 && keyB.length > 10) {
       return keyA.includes(keyB.slice(0, 15)) || keyB.includes(keyA.slice(0, 15));
@@ -125,11 +143,15 @@
 
     chrome.storage.local.get('products', (result) => {
       const products = result.products || [];
-      const filtered = products.filter(p => {
-        return !(p.store === store && namesMatch(p.name, name));
+      const existingIdx = products.findIndex(p => {
+        return p.store === store && namesMatch(p.name, name);
       });
-      filtered.push(product);
-      chrome.storage.local.set({ products: filtered.slice(-200) });
+      if (existingIdx >= 0) {
+        products[existingIdx] = { ...products[existingIdx], price, grams, url, unitPrice, timestamp: Date.now() };
+      } else {
+        products.push(product);
+      }
+      chrome.storage.local.set({ products: products.slice(-200) });
     });
   }
 
