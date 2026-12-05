@@ -508,7 +508,15 @@ function extractProductData() {
       price = parseMoney(priceEl.innerText || priceEl.getAttribute('content') || '');
     }
   }
-  if (price === null && ld && ld.price !== null) price = ld.price;
+
+  var h1 = document.querySelector('h1');
+  var pageName = h1 ? h1.innerText.trim() : '';
+  function normalize(text) {
+    return String(text || '').toLowerCase().replace(/[^a-z0-9\s]/g, '').replace(/\s+/g, ' ').trim();
+  }
+  // JSON-LD may describe a recommended product rather than this page's item.
+  var ldUsable = !!ld && (!pageName || normalize(ld.name) === normalize(pageName));
+  if (price === null && ldUsable && ld.price !== null) price = ld.price;
 
   var grams = null;
   var sizeEl = firstEl(SIZE_SELECTORS);
@@ -516,14 +524,13 @@ function extractProductData() {
     var sizeMatch = sizeEl.innerText.match(WEIGHT_RE);
     if (sizeMatch) grams = toGrams(sizeMatch);
   }
-  var h1 = document.querySelector('h1');
   if (grams === null && h1) {
     var titleMatch = h1.innerText.match(WEIGHT_RE);
     if (titleMatch) grams = toGrams(titleMatch);
   }
-  if (grams === null && ld && ld.grams) grams = ld.grams;
+  if (grams === null && ldUsable && ld.grams) grams = ld.grams;
 
-  var name = h1 ? h1.innerText.trim() : '';
+  var name = pageName;
   if (!name && ld) name = ld.name;
   if (!name) name = document.title.replace(/\s*[|\u2013-]\s*.*$/, '').trim();
 
