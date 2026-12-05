@@ -112,24 +112,59 @@
     return normalizeName(name).slice(0, 30);
   }
 
+  // Levenshtein distance for fuzzy name similarity
+  function levenshtein(a, b) {
+    const matrix = [];
+    for (let i = 0; i <= b.length; i++) matrix[i] = [i];
+    for (let j = 0; j <= a.length; j++) matrix[0][j] = j;
+    for (let i = 1; i <= b.length; i++) {
+      for (let j = 1; j <= a.length; j++) {
+        if (b.charAt(i - 1) === a.charAt(j - 1)) {
+          matrix[i][j] = matrix[i - 1][j - 1];
+        } else {
+          matrix[i][j] = Math.min(matrix[i - 1][j - 1] + 1, matrix[i][j - 1] + 1, matrix[i - 1][j] + 1);
+        }
+      }
+    }
+    return matrix[b.length][a.length];
+  }
+
+  function similarity(a, b) {
+    const dist = levenshtein(a, b);
+    const maxLen = Math.max(a.length, b.length);
+    return maxLen === 0 ? 1 : 1 - dist / maxLen;
+  }
+
   function namesMatch(nameA, nameB) {
     const norm = (n) => n.toLowerCase().replace(/[^a-z0-9\s]/g, '').replace(/\s+/g, ' ').trim();
     const a = norm(nameA);
     const b = norm(nameB);
     if (a === b) return true;
 
+    // Check user-confirmed name mappings first
+    if (window.confirmedMappings) {
+      const keyA = a.toLowerCase();
+      const keyB = b.toLowerCase();
+      if (window.confirmedMappings[keyA] === keyB || window.confirmedMappings[keyB] === keyA) return true;
+    }
+
+    // Brand-aware matching
     const aTokens = a.split('\s+');
     const bTokens = b.split('\s+');
     const aBrand = aTokens.slice(0, 2).join(' ');
     const bBrand = bTokens.slice(0, 2).join(' ');
     const aCore = aTokens.slice(2).join(' ');
     const bCore = bTokens.slice(2).join(' ');
-
     if (aBrand && bBrand && aBrand === bBrand && aCore && bCore) {
       const short = aCore.length < bCore.length ? aCore : bCore;
       const long = aCore.length < bCore.length ? bCore : aCore;
       if (short.length >= 3 && long.includes(short)) return true;
+      // Fuzzy match on core product name when brands match
+      if (similarity(aCore, bCore) > 0.75) return true;
     }
+
+    // Full-string fuzzy match as fallback
+    if (similarity(a, b) > 0.80) return true;
 
     const keyA = a.slice(0, 30);
     const keyB = b.slice(0, 30);
@@ -340,7 +375,10 @@
   }
 
   loadSettings().then(() => {
-    start();
+    chrome.storage.local.get('confirmedMappings', (result) => {
+      window.confirmedMappings = result.confirmedMappings || {};
+      start();
+    });
   });
 
   // Re-run on SPA navigation (URL change) and keep trying while hydrating.
@@ -350,11 +388,17 @@
       lastUrl = location.href;
       injected = false;
       loadSettings().then(() => {
-    start();
+    chrome.storage.local.get('confirmedMappings', (result) => {
+      window.confirmedMappings = result.confirmedMappings || {};
+      start();
+    });
   });
     } else if (!injected) {
       loadSettings().then(() => {
-    start();
+    chrome.storage.local.get('confirmedMappings', (result) => {
+      window.confirmedMappings = result.confirmedMappings || {};
+      start();
+    });
   });
     }
   }).observe(document, { subtree: true, childList: true });
