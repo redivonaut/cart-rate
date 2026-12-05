@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Cart Rate",
-  "version": "0.6.0",
+  "version": "0.8.0",
   "description": "Shows unit price ($/100g) on Canadian grocery product pages",
   "permissions": ["storage", "tabs", "scripting"],
   "host_permissions": [
@@ -10,11 +10,16 @@
     "https://www.nofrills.ca/*",
     "https://www.loblaws.ca/*",
     "https://www.walmart.ca/*",
-    "https://www.sobeys.ca/*"
+    "https://www.sobeys.ca/*",
+    "https://www.saveonfoods.ca/*",
+    "https://www.freshco.ca/*",
+    "https://www.foodbasics.ca/*",
+    "https://www.shoppersdrugmart.ca/*",
+    "https://www.costco.ca/*"
   ],
   "content_scripts": [
     {
-      "matches": ["https://www.atlanticsuperstore.ca/*", "https://www.nofrills.ca/*", "https://www.walmart.ca/*", "https://www.loblaws.ca/*", "https://www.realcanadiansuperstore.ca/*", "https://www.sobeys.ca/*"],
+      "matches": ["https://www.atlanticsuperstore.ca/*", "https://www.nofrills.ca/*", "https://www.walmart.ca/*", "https://www.loblaws.ca/*", "https://www.realcanadiansuperstore.ca/*", "https://www.sobeys.ca/*", "https://www.saveonfoods.ca/*", "https://www.freshco.ca/*", "https://www.foodbasics.ca/*", "https://www.shoppersdrugmart.ca/*", "https://www.costco.ca/*"],
       "js": ["content.js"]
     }
   ],

@@ -85,6 +85,11 @@
     if (host.includes('loblaws')) return 'Loblaws';
     if (host.includes('sobeys')) return 'Sobeys';
     if (host.includes('walmart')) return 'Walmart';
+    if (host.includes('saveonfoods')) return 'Save-On-Foods';
+    if (host.includes('freshco')) return 'FreshCo';
+    if (host.includes('foodbasics')) return 'Food Basics';
+    if (host.includes('shoppersdrugmart')) return "Shoppers Drug Mart";
+    if (host.includes('costco')) return 'Costco';
     return host;
   }
 
@@ -96,6 +101,11 @@
     if (host.includes('loblaws')) return 'loblaws';
     if (host.includes('sobeys')) return 'sobeys';
     if (host.includes('walmart')) return 'walmart';
+    if (host.includes('saveonfoods')) return 'saveonfoods';
+    if (host.includes('freshco')) return 'freshco';
+    if (host.includes('foodbasics')) return 'foodbasics';
+    if (host.includes('shoppersdrugmart')) return 'shoppersdrugmart';
+    if (host.includes('costco')) return 'costco';
     return null;
   }
 
@@ -183,7 +193,12 @@
       nofrills: true,
       loblaws: true,
       sobeys: true,
-      walmart: true
+      walmart: true,
+      saveonfoods: true,
+      freshco: true,
+      foodbasics: true,
+      shoppersdrugmart: true,
+      costco: true
     },
     threshold: 5,
     unit: '100g',
@@ -224,7 +239,12 @@
       'No Frills': 'nofrills',
       'Loblaws': 'loblaws',
       'Sobeys': 'sobeys',
-      'Walmart': 'walmart'
+      'Walmart': 'walmart',
+      'Save-On-Foods': 'saveonfoods',
+      'FreshCo': 'freshco',
+      'Food Basics': 'foodbasics',
+      "Shoppers Drug Mart": 'shoppersdrugmart',
+      'Costco': 'costco'
     };
     return map[storeName] || null;
   }

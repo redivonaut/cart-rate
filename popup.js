@@ -1,6 +1,11 @@
 document.addEventListener('DOMContentLoaded', () => {
   render();
   document.getElementById('save-btn').addEventListener('click', saveCurrentProduct);
+  document.getElementById('export-btn').addEventListener('click', exportProducts);
+  document.getElementById('import-btn').addEventListener('click', () => {
+    document.getElementById('import-file').click();
+  });
+  document.getElementById('import-file').addEventListener('change', importProducts);
   chrome.storage.local.get('confirmedMappings', (result) => {
     window.confirmedMappings = result.confirmedMappings || {};
   });
@@ -107,6 +112,49 @@ function confirmMatch(name1, name2) {
       render();
     });
   });
+}
+
+function exportProducts() {
+  chrome.storage.local.get('products', (result) => {
+    const products = result.products || [];
+    const data = {
+      products: products,
+      exportedAt: new Date().toISOString(),
+      version: '0.7.0'
+    };
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'cart-rate-products.json';
+    a.click();
+    URL.revokeObjectURL(url);
+  });
+}
+
+function importProducts(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    try {
+      const data = JSON.parse(e.target.result);
+      if (!data.products || !Array.isArray(data.products)) {
+        document.getElementById('import-status').textContent = 'Invalid file format.';
+        setTimeout(() => { document.getElementById('import-status').textContent = ''; }, 3000);
+        return;
+      }
+      chrome.storage.local.set({ products: data.products }, () => {
+        document.getElementById('import-status').textContent = 'Imported ' + data.products.length + ' products.';
+        setTimeout(() => { document.getElementById('import-status').textContent = ''; }, 3000);
+        render();
+      });
+    } catch (err) {
+      document.getElementById('import-status').textContent = 'Error reading file.';
+      setTimeout(() => { document.getElementById('import-status').textContent = ''; }, 3000);
+    }
+  };
+  reader.readAsText(file);
 }
 
 function escapeHtml(text) {

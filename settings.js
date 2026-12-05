@@ -5,7 +5,12 @@ const DEFAULT_SETTINGS = {
     nofrills: true,
     loblaws: true,
     sobeys: true,
-    walmart: true
+    walmart: true,
+    saveonfoods: true,
+    freshco: true,
+    foodbasics: true,
+    shoppersdrugmart: true,
+    costco: true
   },
   threshold: 5,
   unit: '100g',
@@ -35,7 +40,7 @@ function loadSettings() {
 
 function saveSettings() {
   const stores = {};
-  ['atlanticsuperstore', 'realcanadiansuperstore', 'nofrills', 'loblaws', 'sobeys', 'walmart'].forEach(key => {
+  ['atlanticsuperstore', 'realcanadiansuperstore', 'nofrills', 'loblaws', 'sobeys', 'walmart', 'saveonfoods', 'freshco', 'foodbasics', 'shoppersdrugmart', 'costco'].forEach(key => {
     stores[key] = document.getElementById('store_' + key).checked;
   });
 
