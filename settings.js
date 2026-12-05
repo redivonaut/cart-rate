@@ -1,64 +1,69 @@
-const DEFAULT_SETTINGS = {
-  stores: {
-    atlanticsuperstore: true,
-    realcanadiansuperstore: true,
-    nofrills: true,
-    loblaws: true,
-    sobeys: true,
-    walmart: true,
-    saveonfoods: true,
-    freshco: true,
-    foodbasics: true,
-    shoppersdrugmart: true,
-    costco: true
-  },
-  threshold: 5,
-  unit: '100g',
-  autosave: true
-};
+/* Cart Rate settings page */
+
+var C = CartRateCommon;
+
+function renderStoreToggles() {
+  var grid = document.getElementById('store-grid');
+  grid.textContent = '';
+
+  Object.keys(C.STORE_NAMES).forEach(function (key) {
+    var row = document.createElement('div');
+    row.className = 'store-row';
+
+    var input = document.createElement('input');
+    input.type = 'checkbox';
+    input.id = 'store_' + key;
+    input.checked = true;
+
+    var label = document.createElement('label');
+    label.setAttribute('for', 'store_' + key);
+    label.textContent = C.STORE_NAMES[key];
+
+    row.appendChild(input);
+    row.appendChild(label);
+    grid.appendChild(row);
+  });
+}
 
 function loadSettings() {
-  chrome.storage.local.get('settings', (result) => {
-    const s = result.settings || DEFAULT_SETTINGS;
+  chrome.storage.local.get('settings', function (result) {
+    var stored = result.settings || {};
+    var stores = Object.assign({}, C.DEFAULT_SETTINGS.stores, stored.stores || {});
 
-    // Store toggles
-    Object.keys(s.stores).forEach(key => {
-      const el = document.getElementById('store_' + key);
-      if (el) el.checked = s.stores[key];
+    Object.keys(C.STORE_NAMES).forEach(function (key) {
+      var el = document.getElementById('store_' + key);
+      if (el) el.checked = stores[key] !== false;
     });
 
-    // Threshold
-    document.getElementById('threshold').value = s.threshold;
-
-    // Unit
-    document.getElementById('unit').value = s.unit;
-
-    // Auto-save
-    document.getElementById('autosave').checked = s.autosave;
+    document.getElementById('threshold').value =
+      typeof stored.threshold === 'number' ? stored.threshold : C.DEFAULT_SETTINGS.threshold;
+    document.getElementById('unit').value = stored.unit || C.DEFAULT_SETTINGS.unit;
+    document.getElementById('autosave').checked = stored.autosave !== false;
   });
 }
 
 function saveSettings() {
-  const stores = {};
-  ['atlanticsuperstore', 'realcanadiansuperstore', 'nofrills', 'loblaws', 'sobeys', 'walmart', 'saveonfoods', 'freshco', 'foodbasics', 'shoppersdrugmart', 'costco'].forEach(key => {
+  var stores = {};
+  Object.keys(C.STORE_NAMES).forEach(function (key) {
     stores[key] = document.getElementById('store_' + key).checked;
   });
 
-  const settings = {
-    stores,
+  var settings = {
+    stores: stores,
     threshold: parseInt(document.getElementById('threshold').value, 10) || 0,
     unit: document.getElementById('unit').value,
     autosave: document.getElementById('autosave').checked
   };
 
-  chrome.storage.local.set({ settings }, () => {
-    const msg = document.getElementById('saved-msg');
-    msg.style.display = 'block';
-    setTimeout(() => { msg.style.display = 'none'; }, 2000);
+  chrome.storage.local.set({ settings: settings }, function () {
+    var msg = document.getElementById('saved-msg');
+    msg.style.visibility = 'visible';
+    setTimeout(function () { msg.style.visibility = 'hidden'; }, 2000);
   });
 }
 
-document.addEventListener('DOMContentLoaded', () => {
+document.addEventListener('DOMContentLoaded', function () {
+  renderStoreToggles();
   loadSettings();
   document.getElementById('save-btn').addEventListener('click', saveSettings);
 });
