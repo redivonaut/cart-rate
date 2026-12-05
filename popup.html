@@ -28,6 +28,30 @@
     .confirm-btn { background: #005ba8; color: #fff; border: none; padding: 2px 6px; border-radius: 3px; cursor: pointer; font-size: 0.7rem; margin-left: 8px; }
     .confirm-btn:hover { background: #004c90; }
     .confirm-btn:disabled { background: #999; cursor: not-allowed; }
+  }
+
+  @media (prefers-color-scheme: dark) {
+    body { background: #1a1a1a; color: #e0e0e0; }
+    h3 { color: #ffffff; }
+    .store { color: #e0e0e0; }
+    .product-item { border-bottom-color: #333; }
+    .product-name { color: #ffffff; }
+    .product-meta { color: #b0b0b0; }
+    .empty { color: #666; }
+    .price-history { background: #2a2a2a; border: 1px solid #444; }
+    .price-history .history-header { color: #ffffff; }
+    .price-history .history-cheapest { color: #00aaff; }
+    .price-history .history-store { color: #cccccc; }
+    .price-history .history-price { color: #00aaff; }
+    .price-history .history-date { color: #888; }
+    .price-history .history-item { border-bottom-color: #444; }
+    .delete-btn { background: #d90429; }
+    .delete-btn:hover { background: #ff4d4d; }
+    #settings-link { color: #00aaff; }
+    .source-tag { background: #00aaff; }
+    .confirm-btn { background: #00aaff; }
+    .confirm-btn:hover { background: #0088cc; }
+  }
   </style>
 </head>
 <body>
@@ -46,6 +70,12 @@
       Save current product
     </button>
     <div id="save-status" style="font-size:0.75rem;color:#005ba8;margin-top:6px;"></div>
+    <div style="margin-top:10px; border-top:1px solid #eee; padding-top:8px;">
+      <button id="export-btn" style="background:#005ba8;color:#fff;border:none;padding:6px 10px;border-radius:3px;cursor:pointer;font-size:0.75rem;width:48%;margin-right:2%;float:left;">Export</button>
+      <button id="import-btn" style="background:#005ba8;color:#fff;border:none;padding:6px 10px;border-radius:3px;cursor:pointer;font-size:0.75rem;width:48%;float:left;">Import</button>
+      <input type="file" id="import-file" accept=".json" style="display:none;">
+      <div id="import-status" style="font-size:0.7rem;color:#005ba8;clear:both;margin-top:4px;"></div>
+    </div>
   </div>
   <div id="product-list"></div>
   <div style="margin-top:12px; font-size:0.8rem; color:#666; border-top:1px solid #eee; padding-top:8px;">

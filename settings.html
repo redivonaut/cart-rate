@@ -16,6 +16,19 @@
     button.save { background: #005ba8; color: #fff; border: none; padding: 8px 16px; border-radius: 4px; cursor: pointer; font-size: 0.9rem; margin-top: 12px; }
     button.save:hover { background: #004c90; }
     .saved { color: #008000; font-size: 0.85rem; margin-top: 8px; display: none; }
+  }
+
+  @media (prefers-color-scheme: dark) {
+    body { background: #1a1a1a; color: #e0e0e0; }
+    h2 { color: #ffffff; }
+    label { color: #e0e0e0; }
+    .section { border-bottom-color: #333; }
+    .hint { color: #888; }
+    input[type="checkbox"], input[type="number"], select { background: #2a2a2a; color: #e0e0e0; border: 1px solid #444; }
+    button.save { background: #00aaff; }
+    button.save:hover { background: #0088cc; }
+    .saved { color: #4caf50; }
+  }
   </style>
 </head>
 <body>
@@ -46,6 +59,26 @@
     <div class="store-row">
       <input type="checkbox" id="store_walmart" checked>
       <label for="store_walmart">Walmart.ca</label>
+    </div>
+    <div class="store-row">
+      <input type="checkbox" id="store_saveonfoods" checked>
+      <label for="store_saveonfoods">Save-On-Foods</label>
+    </div>
+    <div class="store-row">
+      <input type="checkbox" id="store_freshco" checked>
+      <label for="store_freshco">FreshCo</label>
+    </div>
+    <div class="store-row">
+      <input type="checkbox" id="store_foodbasics" checked>
+      <label for="store_foodbasics">Food Basics</label>
+    </div>
+    <div class="store-row">
+      <input type="checkbox" id="store_shoppersdrugmart" checked>
+      <label for="store_shoppersdrugmart">Shoppers Drug Mart</label>
+    </div>
+    <div class="store-row">
+      <input type="checkbox" id="store_costco" checked>
+      <label for="store_costco">Costco</label>
     </div>
     <div class="hint">Disabled stores won't be saved or shown in comparisons.</div>
   </div>
