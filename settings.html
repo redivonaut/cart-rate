@@ -3,32 +3,33 @@
 <head>
   <title>Cart Rate Settings</title>
   <style>
-    body { font-family: sans-serif; padding: 16px; max-width: 420px; }
+    body { font-family: sans-serif; padding: 16px; max-width: 460px; }
     h2 { font-size: 1.1rem; margin-top: 0; color: #111; }
     .section { margin-bottom: 20px; border-bottom: 1px solid #eee; padding-bottom: 12px; }
-    .section:last-child { border-bottom: none; }
-    label { display: block; margin: 8px 0 4px; font-size: 0.9rem; color: #333; }
+    .section:last-of-type { border-bottom: none; }
+    .store-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 12px; }
     .store-row { display: flex; align-items: center; gap: 8px; margin: 4px 0; }
+    label { display: block; margin: 8px 0 4px; font-size: 0.9rem; color: #333; }
+    .store-row label { margin: 0; }
     input[type="checkbox"] { width: 18px; height: 18px; cursor: pointer; }
     input[type="number"] { width: 90px; padding: 4px; font-size: 0.9rem; }
-    select { width: 150px; padding: 4px; font-size: 0.9rem; }
+    select { width: 160px; padding: 4px; font-size: 0.9rem; }
     .hint { font-size: 0.8rem; color: #888; margin-top: 4px; }
     button.save { background: #005ba8; color: #fff; border: none; padding: 8px 16px; border-radius: 4px; cursor: pointer; font-size: 0.9rem; margin-top: 12px; }
     button.save:hover { background: #004c90; }
-    .saved { color: #008000; font-size: 0.85rem; margin-top: 8px; display: none; }
-  }
+    .saved { color: #008000; font-size: 0.85rem; margin-top: 8px; visibility: hidden; }
 
-  @media (prefers-color-scheme: dark) {
-    body { background: #1a1a1a; color: #e0e0e0; }
-    h2 { color: #ffffff; }
-    label { color: #e0e0e0; }
-    .section { border-bottom-color: #333; }
-    .hint { color: #888; }
-    input[type="checkbox"], input[type="number"], select { background: #2a2a2a; color: #e0e0e0; border: 1px solid #444; }
-    button.save { background: #00aaff; }
-    button.save:hover { background: #0088cc; }
-    .saved { color: #4caf50; }
-  }
+    @media (prefers-color-scheme: dark) {
+      body { background: #1a1a1a; color: #e0e0e0; }
+      h2 { color: #ffffff; }
+      label { color: #e0e0e0; }
+      .section { border-bottom-color: #333; }
+      .hint { color: #888; }
+      input[type="checkbox"], input[type="number"], select { background: #2a2a2a; color: #e0e0e0; border: 1px solid #444; }
+      button.save { background: #00aaff; }
+      button.save:hover { background: #0088cc; }
+      .saved { color: #4caf50; }
+    }
   </style>
 </head>
 <body>
@@ -36,80 +37,39 @@
 
   <div class="section">
     <label>Stores to compare</label>
-    <div class="store-row">
-      <input type="checkbox" id="store_atlanticsuperstore" checked>
-      <label for="store_atlanticsuperstore">Atlantic Superstore</label>
-    </div>
-    <div class="store-row">
-      <input type="checkbox" id="store_realcanadiansuperstore" checked>
-      <label for="store_realcanadiansuperstore">Real Canadian Superstore</label>
-    </div>
-    <div class="store-row">
-      <input type="checkbox" id="store_nofrills" checked>
-      <label for="store_nofrills">No Frills</label>
-    </div>
-    <div class="store-row">
-      <input type="checkbox" id="store_loblaws" checked>
-      <label for="store_loblaws">Loblaws</label>
-    </div>
-    <div class="store-row">
-      <input type="checkbox" id="store_sobeys" checked>
-      <label for="store_sobeys">Sobeys</label>
-    </div>
-    <div class="store-row">
-      <input type="checkbox" id="store_walmart" checked>
-      <label for="store_walmart">Walmart.ca</label>
-    </div>
-    <div class="store-row">
-      <input type="checkbox" id="store_saveonfoods" checked>
-      <label for="store_saveonfoods">Save-On-Foods</label>
-    </div>
-    <div class="store-row">
-      <input type="checkbox" id="store_freshco" checked>
-      <label for="store_freshco">FreshCo</label>
-    </div>
-    <div class="store-row">
-      <input type="checkbox" id="store_foodbasics" checked>
-      <label for="store_foodbasics">Food Basics</label>
-    </div>
-    <div class="store-row">
-      <input type="checkbox" id="store_shoppersdrugmart" checked>
-      <label for="store_shoppersdrugmart">Shoppers Drug Mart</label>
-    </div>
-    <div class="store-row">
-      <input type="checkbox" id="store_costco" checked>
-      <label for="store_costco">Costco</label>
-    </div>
-    <div class="hint">Disabled stores won't be saved or shown in comparisons.</div>
+    <div class="store-grid" id="store-grid"></div>
+    <div class="hint">Disabled stores are not saved and are left out of comparisons.</div>
   </div>
 
   <div class="section">
-    <label>Minimum price difference to show compare badge</label>
+    <label for="threshold">Minimum price difference to show the compare badge</label>
     <input type="number" id="threshold" min="0" max="100" step="5" value="5">
-    <span class="hint">% — e.g., 5 means only show the compare badge if another store is at least 5% cheaper.</span>
+    <span class="hint">% &mdash; e.g. 5 means only show the compare badge when another store is at least 5% cheaper or pricier.</span>
   </div>
 
   <div class="section">
-    <label>Unit price unit</label>
+    <label for="unit">Unit price unit</label>
     <select id="unit">
       <option value="100g">$ / 100g</option>
       <option value="1kg">$ / 1kg</option>
       <option value="each">$ / each</option>
     </select>
+    <div class="hint">Prices are always stored per 100g; this only changes what the badges and popup display.</div>
   </div>
 
   <div class="section">
-    <label>Auto-save products on page load</label>
+    <label>Record prices automatically</label>
     <div class="store-row">
-      <input type="checkbox" id="autosave" checked>
-      <label for="autosave">Automatically record product price when visiting a grocery page</label>
+      <input type="checkbox" id="autosave">
+      <label for="autosave">Save a price snapshot when visiting a grocery product page</label>
     </div>
-    <div class="hint">When off, you must click "Save current product" in the popup to record a price.</div>
+    <div class="hint">When off, use &ldquo;Save current product&rdquo; in the popup instead.</div>
   </div>
 
   <button class="save" id="save-btn">Save settings</button>
   <div class="saved" id="saved-msg">Settings saved.</div>
 
+  <script src="common.js"></script>
   <script src="settings.js"></script>
 </body>
 </html>

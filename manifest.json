@@ -1,9 +1,9 @@
 {
   "manifest_version": 3,
   "name": "Cart Rate",
-  "version": "1.1.0",
-  "description": "Shows unit price ($/100g) on Canadian grocery product pages",
-  "permissions": ["storage", "tabs", "scripting", "notifications"],
+  "version": "1.2.0",
+  "description": "Unit prices and cross-store price history for Canadian grocery product pages",
+  "permissions": ["storage", "scripting", "activeTab", "notifications"],
   "host_permissions": [
     "https://www.atlanticsuperstore.ca/*",
     "https://www.realcanadiansuperstore.ca/*",
@@ -19,8 +19,20 @@
   ],
   "content_scripts": [
     {
-      "matches": ["https://www.atlanticsuperstore.ca/*", "https://www.nofrills.ca/*", "https://www.walmart.ca/*", "https://www.loblaws.ca/*", "https://www.realcanadiansuperstore.ca/*", "https://www.sobeys.ca/*", "https://www.saveonfoods.ca/*", "https://www.freshco.ca/*", "https://www.foodbasics.ca/*", "https://www.shoppersdrugmart.ca/*", "https://www.costco.ca/*"],
-      "js": ["content.js"]
+      "matches": [
+        "https://www.atlanticsuperstore.ca/*",
+        "https://www.nofrills.ca/*",
+        "https://www.walmart.ca/*",
+        "https://www.loblaws.ca/*",
+        "https://www.realcanadiansuperstore.ca/*",
+        "https://www.sobeys.ca/*",
+        "https://www.saveonfoods.ca/*",
+        "https://www.freshco.ca/*",
+        "https://www.foodbasics.ca/*",
+        "https://www.shoppersdrugmart.ca/*",
+        "https://www.costco.ca/*"
+      ],
+      "js": ["common.js", "content.js"]
     }
   ],
   "action": {
@@ -30,5 +42,10 @@
   "options_page": "settings.html",
   "background": {
     "service_worker": "background.js"
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
   }
 }
