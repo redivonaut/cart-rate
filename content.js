@@ -249,6 +249,34 @@
     return map[storeName] || null;
   }
 
+  let notificationIdCounter = 0;
+
+  function checkNewLowPrice(name, price, grams, store, unitPrice) {
+    chrome.storage.local.get('products', (result) => {
+      const products = result.products || [];
+      // Find previous lowest price for this product+store (excluding current)
+      const previousPrices = products.filter(p =>
+        p.store === store && namesMatch(p.name, name)
+      );
+      if (previousPrices.length === 0) return; // no previous data
+
+      const prevLowest = Math.min(...previousPrices.map(p => p.unitPrice));
+      if (unitPrice < prevLowest) {
+        const savingsPct = ((prevLowest - unitPrice) / prevLowest * 100).toFixed(0);
+        notificationIdCounter++;
+        const notificationId = 'price-drop-' + notificationIdCounter;
+        chrome.runtime.sendMessage({
+          type: 'PRICE_DROP_ALERT',
+          notificationId: notificationId,
+          title: name + ' is now $' + unitPrice.toFixed(2) + '/100g at ' + store +
+                 ' (' + savingsPct + '% lower than previous low of $' + prevLowest.toFixed(2) + '/100g)'
+        }, (response) => {
+          // Notification sent
+        });
+      }
+    });
+  }
+
   function saveProduct(name, price, grams, store, url, unitPrice) {
     const product = {
       id: Date.now() + Math.random(),
@@ -363,6 +391,7 @@
 
     if (settings.autosave) {
       saveProduct(name, price, grams, store, url, unitPrice);
+      checkNewLowPrice(name, price, grams, store, unitPrice);
     }
 
     findComparisons(name, store, unitPrice, (matches) => {
