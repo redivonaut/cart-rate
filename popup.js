@@ -81,7 +81,38 @@ function toggleHistory(name, containerDiv) {
         confirmBtn +
         '</div>';
     });
-    html += '</div>';
+    // Build price trend chart (SVG)
+    const chartWidth = 260;
+    const chartHeight = 100;
+    const prices = all.map(p => p.unitPrice);
+    const minPrice = Math.min(...prices) * 0.95;
+    const maxPrice = Math.max(...prices) * 1.05;
+    const range = maxPrice - minPrice || 1;
+
+    let svg = '<svg width="' + chartWidth + '" height="' + chartHeight + '" style="margin-top:8px; display:block;">';
+    svg += '<line x1="20" y1="' + (chartHeight - 25) + '" x2="' + (chartWidth - 10) + '" y2="' + (chartHeight - 25) + '" stroke="#999" stroke-width="1"/>';
+    svg += '<text x="5" y="' + (chartHeight - 20) + '" font-size="9" fill="#888">' + minPrice.toFixed(2) + '</text>';
+    svg += '<text x="5" y="15" font-size="9" fill="#888">' + maxPrice.toFixed(2) + '</text>';
+
+    // Draw line connecting all points
+    let path = '';
+    all.forEach((p, i) => {
+      const x = 20 + (i / (all.length - 1 || 1)) * (chartWidth - 30);
+      const y = chartHeight - 25 - ((p.unitPrice - minPrice) / range) * (chartHeight - 40);
+      if (i === 0) {
+        path += 'M ' + x + ' ' + y;
+      } else {
+        path += ' L ' + x + ' ' + y;
+      }
+      // Dot
+      svg += '<circle cx="' + x + '" cy="' + y + '" r="3" fill="#005ba8"/>';
+    });
+    if (path) {
+      svg += '<path d="' + path + '" fill="none" stroke="#005ba8" stroke-width="2"/>';
+    }
+    svg += '</svg>';
+
+    html += '<div class="history-chart">' + svg + '</div>';
     historyDiv.innerHTML = html;
     historyDiv.style.display = 'block';
 
