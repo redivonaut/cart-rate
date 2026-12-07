@@ -35,9 +35,21 @@
       "js": ["common.js", "content.js"]
     }
   ],
+  "homepage_url": "https://github.com/redivonaut/cart-rate",
   "action": {
     "default_popup": "popup.html",
-    "default_title": "Cart Rate"
+    "default_title": "Cart Rate",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "cart-rate@redivonaut.github.io",
+      "strict_min_version": "128.0"
+    }
   },
   "options_page": "settings.html",
   "background": {

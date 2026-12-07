@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en-CA">
+<head>
+<meta charset="utf-8">
+<style>
+  /* Placeholder screenshot: Cart Rate settings page. Layout/colours follow settings.html. */
+  * { box-sizing: border-box; margin: 0; }
+  body { font-family: "Segoe UI", Arial, sans-serif; background: #fff; color: #17202a; width: 1280px; height: 800px; overflow: hidden; padding: 44px 80px; }
+  h2 { font-size: 22px; margin-bottom: 22px; }
+  .section { margin-bottom: 24px; border-bottom: 1px solid #eee; padding-bottom: 18px; max-width: 760px; }
+  .section:last-of-type { border-bottom: none; }
+  .store-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 28px; margin-top: 8px; }
+  label { display: block; margin: 8px 0 4px; font-size: 16px; color: #333; }
+  .store-row { display: flex; align-items: center; gap: 8px; margin-top: 6px; font-size: 15px; }
+  input[type="checkbox"] { width: 18px; height: 18px; }
+  input[type="number"] { width: 90px; padding: 5px; font-size: 15px; }
+  select { width: 180px; padding: 5px; font-size: 15px; }
+  .hint { font-size: 13px; color: #888; margin-top: 5px; }
+  button.save { background: #005ba8; color: #fff; border: none; padding: 9px 16px; border-radius: 4px; cursor: pointer; font-size: 15px; }
+</style>
+</head>
+<body>
+  <h2>Cart Rate Settings</h2>
+  <div class="section"><label>Stores to compare</label>
+    <div class="store-grid">
+      <div class="store-row"><input type="checkbox" checked><span>Atlantic Superstore</span></div>
+      <div class="store-row"><input type="checkbox" checked><span>Real Canadian Superstore</span></div>
+      <div class="store-row"><input type="checkbox" checked><span>No Frills</span></div>
+      <div class="store-row"><input type="checkbox" checked><span>Loblaws</span></div>
+      <div class="store-row"><input type="checkbox" checked><span>Sobeys</span></div>
+      <div class="store-row"><input type="checkbox" checked><span>Walmart</span></div>
+      <div class="store-row"><input type="checkbox" checked><span>Save-On-Foods</span></div>
+      <div class="store-row"><input type="checkbox" checked><span>FreshCo</span></div>
+      <div class="store-row"><input type="checkbox" checked><span>Food Basics</span></div>
+      <div class="store-row"><input type="checkbox" checked><span>Shoppers Drug Mart</span></div>
+      <div class="store-row"><input type="checkbox" checked><span>Costco</span></div>
+    </div>
+    <div class="hint">Disabled stores are not saved and are left out of comparisons.</div>
+  </div>
+  <div class="section"><label>Minimum price difference to show the compare badge</label>
+    <input type="number" value="5"> <span class="hint">% &mdash; e.g. 5 means only show the compare badge when another store is at least 5% cheaper or pricier.</span>
+  </div>
+  <div class="section"><label>Unit price unit</label>
+    <select><option>$ / 100g</option><option>$ / 1kg</option><option>$ / each</option></select>
+    <div class="hint">Prices are always stored per 100g; this only changes what the badges and popup display.</div>
+  </div>
+  <div class="section"><label>Record prices automatically</label>
+    <div class="store-row"><input type="checkbox" checked><span>Save a price snapshot when visiting a grocery product page</span></div>
+  </div>
+  <button class="save">Save settings</button>
+</body>
+</html>

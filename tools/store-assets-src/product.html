@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en-CA">
+<head>
+<meta charset="utf-8">
+<style>
+  /* Placeholder screenshot: generic grocer product page showing Cart Rate badges.
+     Badge colours/styles match content.js. Replace with a real capture before submitting. */
+  * { box-sizing: border-box; margin: 0; }
+  body { font-family: "Segoe UI", Arial, sans-serif; background: #f4f6f8; color: #17202a; width: 1280px; height: 800px; overflow: hidden; }
+  .topbar { background: #003a70; color: #fff; padding: 18px 40px; display: flex; align-items: center; gap: 28px; }
+  .logo { font-size: 24px; font-weight: 800; letter-spacing: .2px; }
+  .nav { font-size: 15px; opacity: .92; display: flex; gap: 22px; }
+  .search { margin-left: auto; background: #fff; color: #7a8794; border-radius: 6px; padding: 9px 14px; width: 340px; font-size: 14px; }
+  .crumbs { padding: 16px 40px 0; font-size: 13px; color: #607080; }
+  .card { margin: 18px 40px; background: #fff; border: 1px solid #dfe5ea; border-radius: 10px; display: flex; gap: 44px; padding: 34px 40px; }
+  .photo { width: 360px; height: 420px; border-radius: 8px; background: linear-gradient(160deg, #f2c94c, #e8a33d); display: flex; align-items: center; justify-content: center; flex: none; }
+  .box { width: 210px; height: 290px; background: #005ba8; border-radius: 8px; color: #fff; padding: 26px 20px; box-shadow: 0 10px 24px rgba(0,0,0,.18); }
+  .box .brand { font-size: 13px; letter-spacing: 2px; opacity: .85; }
+  .box .kind { font-size: 30px; font-weight: 800; margin-top: 12px; line-height: 1.1; }
+  .box .wt { margin-top: 58px; font-size: 15px; background: rgba(255,255,255,.18); display: inline-block; padding: 4px 8px; border-radius: 4px; }
+  h1 { font-size: 30px; line-height: 1.25; }
+  .sub { color: #607080; font-size: 14px; margin-top: 8px; }
+  .price-row { margin-top: 24px; display: flex; align-items: center; flex-wrap: wrap; }
+  .price { font-size: 36px; font-weight: 800; }
+  .badge { background: #005ba8; color: #fff; padding: 2px 6px; border-radius: 4px; font-size: 0.8rem; font-weight: 700; margin-left: 8px; white-space: nowrap; }
+  .compare { background: #d90429; color: #fff; padding: 4px 8px; border-radius: 4px; font-size: 0.75rem; font-weight: 700; margin-left: 8px; white-space: nowrap; }
+  .compare-row { margin-top: 12px; }
+  .compare-row .compare { margin-left: 0; font-size: 14px; padding: 7px 10px; }
+  .was { color: #8a97a3; font-size: 14px; margin-top: 10px; }
+  .row { margin-top: 26px; display: flex; gap: 12px; align-items: center; }
+  .qty { border: 1px solid #c3ccd4; border-radius: 6px; padding: 10px 14px; font-size: 15px; }
+  .add { background: #e83e2f; color: #fff; border: none; border-radius: 6px; padding: 12px 26px; font-size: 16px; font-weight: 700; }
+  ul { margin: 26px 0 0 18px; color: #3d4c5c; font-size: 15px; line-height: 1.7; }
+  .note { margin: 0 40px; color: #607080; font-size: 13px; }
+</style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="logo">NorthMart Groceries</div>
+    <div class="nav"><span>Weekly flyer</span><span>Pantry</span><span>Fresh</span><span>Household</span></div>
+    <div class="search">Search products&hellip;</div>
+  </div>
+  <div class="crumbs">Home / Pantry / Pasta &amp; Grains / Spaghetti</div>
+  <div class="card">
+    <div class="photo"><div class="box"><div class="brand">EXAMPLE BRAND</div><div class="kind">Spaghetti</div><div class="wt">900 g</div></div></div>
+    <div>
+      <h1>Example Brand Spaghetti, 900 g</h1>
+      <div class="sub">Product #123456789 &nbsp;&middot;&nbsp; Sold by NorthMart</div>
+      <div class="price-row"><span class="price">$3.49</span><span class="badge">$0.39/100g</span></div>
+      <div class="compare-row"><span class="compare">Compare: Store A $0.32/100g (18% cheaper) | Store B $0.44/100g (13% pricier)</span></div>
+      <div class="was">Unit price shown by Cart Rate. Compare badge appears when another saved store differs by more than your threshold.</div>
+      <div class="row"><span class="qty">Qty&nbsp; 1</span><button class="add">Add to cart</button></div>
+      <ul>
+        <li>Blue badge: unit price per 100 g, next to the shelf price</li>
+        <li>Red badge: what the same product costs at other saved stores</li>
+        <li>Visiting this page records a price snapshot automatically</li>
+      </ul>
+    </div>
+  </div>
+</body>
+</html>

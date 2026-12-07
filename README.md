@@ -68,6 +68,8 @@ only ones verified against real markup so far — the rest are best effort.
 node tests/matching.test.js     # unit tests for matching + unit-price math
 node --check content.js         # syntax check any script
 python3 tools/make_icons.py     # regenerate icons/*.png
+python3 tools/package.py        # build store zips in dist/ (chrome + firefox)
+python3 tools/make_store_assets.py  # regenerate placeholder store screenshots
 ```
 
 Project layout:
@@ -89,6 +91,13 @@ analytics, no account. Export/import is a local JSON file you control.
 
 See [issue #1](https://github.com/redivonaut/cart-rate/issues/1).
 
+## Publishing
+
+See [PUBLISHING.md](PUBLISHING.md) for store fees, the prepared store packages
+(`dist/*.zip`), listing copy, and submission checklists for the Chrome Web
+Store, Edge Add-ons, and Firefox AMO. Privacy policy:
+[PRIVACY.md](PRIVACY.md).
+
 ## License
 
-MIT
+MIT — see [LICENSE](LICENSE).
