@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en-CA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cart Rate — Privacy Policy</title>
+<style>
+  body { font-family: -apple-system, "Segoe UI", sans-serif; line-height: 1.55; max-width: 720px; margin: 2.5rem auto; padding: 0 1.25rem; color: #1a1a1a; }
+  h1 { font-size: 1.6rem; } h2 { font-size: 1.15rem; margin-top: 1.8rem; }
+  a { color: #005ba8; } ul { padding-left: 1.3rem; }
+  @media (prefers-color-scheme: dark) { body { background: #161616; color: #e6e6e6; } a { color: #4db2ff; } }
+</style>
+</head>
+<body>
+<h1>Privacy Policy — Cart Rate</h1>
+<p><strong>Effective date:</strong> December 7, 2026</p>
+<p>Cart Rate is a browser extension that shows unit prices (such as $/100g) on
+Canadian grocery product pages, records prices you view locally, and compares
+them across stores.</p>
+
+<h2>What stays on your device</h2>
+<p>Cart Rate stores the following information <strong>only in
+<code>chrome.storage.local</code> on your own browser</strong>:</p>
+<ul>
+  <li>Product details read from grocery product pages you visit: product name,
+    store, shelf price, package weight, calculated unit price, page URL, and
+    the date/time the price was seen.</li>
+  <li>Price-history snapshots for saved products (up to 200 products, up to 60
+    snapshots per product).</li>
+  <li>Your settings: which stores to compare, the comparison threshold, the
+    display unit, and whether automatic recording is on.</li>
+  <li>Product-name pairs you confirm as matches across stores.</li>
+  <li>Temporary links used to open a product page when you click a price-drop
+    notification.</li>
+</ul>
+<p>Automatic recording happens only on supported grocery product pages and only
+when the &ldquo;Record prices automatically&rdquo; setting is on. You can turn it off
+and use the popup&rsquo;s <strong>Save current product</strong> button instead, delete
+any saved product from the popup, or uninstall the extension to remove all
+stored data.</p>
+
+<h2>What Cart Rate does not do</h2>
+<ul>
+  <li>It makes <strong>no network requests</strong> and sends no data to the developer
+    or to any third party.</li>
+  <li>It has <strong>no accounts, analytics, advertising, or tracking</strong>.</li>
+  <li>It collects <strong>no personal identifiers</strong> (no name, email address,
+    payment information, or credentials).</li>
+  <li>It runs no remotely hosted code. All code ships inside the extension.</li>
+</ul>
+
+<h2>Permissions</h2>
+<ul>
+  <li><strong>Storage</strong> &mdash; saves the local data described above.</li>
+  <li><strong>Notifications</strong> &mdash; shows a local notification when a saved
+    product reaches a new low unit price.</li>
+  <li><strong><code>scripting</code> / <code>activeTab</code></strong> &mdash; used only when you
+    click <strong>Save current product</strong> in the popup, to read the price and
+    size from the active tab.</li>
+  <li><strong>Host permissions (11 Canadian grocer sites)</strong> &mdash; lets the
+    extension show unit-price badges and comparisons on those product pages,
+    and nowhere else.</li>
+</ul>
+
+<h2>Export and import</h2>
+<p><strong>Export</strong> downloads your locally saved price history as a JSON file
+that you control. <strong>Import</strong> reads a JSON file you select on your
+device. Neither operation transmits data anywhere.</p>
+
+<h2>Contact</h2>
+<p>Questions about this policy or the extension: open an issue at
+<a href="https://github.com/redivonaut/cart-rate/issues">github.com/redivonaut/cart-rate/issues</a>.</p>
+<p>Changes to this policy will be posted at this URL before they take effect.</p>
+</body>
+</html>

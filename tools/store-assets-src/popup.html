@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en-CA">
+<head>
+<meta charset="utf-8">
+<style>
+  /* Placeholder screenshot: Cart Rate popup with expanded price history.
+     Colours/layout follow popup.html. Replace with a real capture before submitting. */
+  * { box-sizing: border-box; margin: 0; }
+  body { font-family: "Segoe UI", Arial, sans-serif; background: #e8edf1; color: #17202a; width: 1280px; height: 800px; overflow: hidden; }
+  .browserbar { background: #d7dee5; padding: 12px 18px; display: flex; gap: 10px; align-items: center; }
+  .dot { width: 12px; height: 12px; border-radius: 50%; background: #9fb0be; }
+  .url { background: #fff; border-radius: 14px; padding: 7px 16px; font-size: 13px; color: #51626f; width: 620px; }
+  .page { padding: 48px 60px; color: #7c8b98; font-size: 20px; line-height: 1.6; }
+  .page h2 { color: #33424f; font-size: 30px; margin-bottom: 10px; }
+  .popup { position: absolute; top: 64px; right: 48px; width: 380px; background: #fff; border: 1px solid #c9d3dc; border-radius: 8px; box-shadow: 0 18px 44px rgba(20,40,60,.28); padding: 18px; }
+  .popup h3 { font-size: 19px; margin-bottom: 10px; }
+  .stores { display: flex; flex-wrap: wrap; gap: 3px 14px; font-size: 13px; color: #333; }
+  .on { color: #008000; font-weight: 700; } .off { color: #999; font-weight: 700; }
+  .saved-total { width: 100%; margin-top: 6px; font-weight: 700; font-size: 14px; }
+  .save-btn { margin-top: 16px; background: #005ba8; color: #fff; border: none; padding: 10px; border-radius: 4px; font-size: 15px; cursor: pointer; width: 100%; }
+  .file-row { margin-top: 10px; display: flex; gap: 2%; }
+  .file-row button { background: #005ba8; color: #fff; border: none; padding: 7px 6px; border-radius: 3px; cursor: pointer; font-size: 14px; width: 49%; }
+  .product-item { border-bottom: 1px solid #eee; padding: 10px 0; font-size: 15px; }
+  .delete-btn { background: #d90429; color: #fff; border: none; padding: 2px 6px; border-radius: 3px; cursor: pointer; font-size: 12px; float: right; }
+  .product-name { font-weight: 600; }
+  .product-meta { color: #444; font-size: 13px; margin-top: 2px; }
+  .price-history { margin-top: 8px; padding: 10px; background: #f7f7f7; border: 1px solid #ddd; border-radius: 4px; font-size: 14px; }
+  .history-header { font-weight: 700; margin-bottom: 4px; }
+  .history-cheapest { color: #005ba8; font-weight: 600; margin-bottom: 6px; }
+  .history-item { display: flex; justify-content: space-between; gap: 6px; padding: 4px 0; border-bottom: 1px solid #e5e5e5; }
+  .history-store { font-weight: 600; color: #333; } .history-price { color: #005ba8; font-weight: 600; white-space: nowrap; }
+  .history-date { color: #888; white-space: nowrap; }
+  .footer { margin-top: 12px; font-size: 14px; border-top: 1px solid #eee; padding-top: 8px; }
+  #settings-link { color: #005ba8; text-decoration: none; }
+</style>
+</head>
+<body>
+  <div class="browserbar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><div class="url">northmart.example/products/spaghetti-900g</div></div>
+  <div class="page"><h2>Example Brand Spaghetti, 900 g</h2><p>$3.49 &nbsp; <span style="background:#005ba8;color:#fff;padding:2px 6px;border-radius:4px;font-size:13px;font-weight:700;">$0.39/100g</span></p><p style="margin-top:14px;">Click any saved product in the popup to expand its full price history and trend chart.</p></div>
+  <div class="popup">
+    <h3>Cart Rate</h3>
+    <div class="stores">
+      <span>Atlantic Superstore <span class="on">ON</span></span><span>Loblaws <span class="on">ON</span></span>
+      <span>Walmart <span class="on">ON</span></span><span>Sobeys <span class="off">OFF</span></span>
+      <span class="saved-total">Saved: 2</span>
+    </div>
+    <button class="save-btn">Save current product</button>
+    <div class="file-row"><button>Export</button><button>Import</button></div>
+    <div class="product-item">
+      <button class="delete-btn">Delete</button>
+      <div class="product-name">Example Brand Spaghetti 900 g</div>
+      <div class="product-meta">Store A &bull; $2.89 &bull; $0.32/100g &bull; 2026-12-01</div>
+      <div class="price-history">
+        <div class="history-header">Price history</div>
+        <div class="history-cheapest">Cheapest: Store A $0.32/100g</div>
+        <div class="history-item"><span class="history-store">NorthMart</span><span class="history-price">$3.49 ($0.39/100g)</span><span class="history-date">Dec 7, 2026</span></div>
+        <div class="history-item"><span class="history-store">Store A</span><span class="history-price">$3.19 ($0.35/100g)</span><span class="history-date">Nov 24, 2026</span></div>
+        <div class="history-item"><span class="history-store">Store A</span><span class="history-price">$2.89 ($0.32/100g)</span><span class="history-date">Nov 10, 2026</span></div>
+        <svg viewBox="0 0 320 110" style="width:100%;height:auto;display:block;margin-top:8px;color:#333;" role="img" aria-label="Unit price trend">
+          <line x1="38" y1="82" x2="310" y2="82" stroke="currentColor" stroke-opacity="0.35"/>
+          <text x="2" y="18" font-size="10" fill="currentColor">$0.41</text>
+          <text x="2" y="85" font-size="10" fill="currentColor">$0.30</text>
+          <path d="M 38 22 L 150 46 L 310 72" fill="none" stroke="#005ba8" stroke-width="2"/>
+          <circle cx="38" cy="22" r="3" fill="#005ba8"/><circle cx="150" cy="46" r="3" fill="#005ba8"/><circle cx="310" cy="72" r="3" fill="#005ba8"/>
+        </svg>
+      </div>
+    </div>
+    <div class="product-item"><button class="delete-btn">Delete</button><div class="product-name">Example Brand Rice 2 kg</div><div class="product-meta">Store B &bull; $5.99 &bull; $0.30/100g &bull; 2026-11-28</div></div>
+    <div class="footer"><a id="settings-link" href="#">&#9881; Settings</a></div>
+  </div>
+</body>
+</html>
