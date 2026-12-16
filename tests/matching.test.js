@@ -44,6 +44,8 @@ test('namesMatch links same brand with contained core name', () => {
 
 test('namesMatch stays permissive when only one side declares a variant', () => {
   assertMatchBothWays('Oat Milk Unsweetened 1 L', 'Oat Milk 1 L', true);
+  assertMatchBothWays('Dairyland Milk 2%', 'Dairyland Milk', true);
+  assertMatchBothWays('Dairyland Milk 2% 2 L', 'Dairyland Milk 2%', true);
 });
 
 test('namesMatch rejects different products', () => {
@@ -89,6 +91,8 @@ test('namesMatch accepts compatible sizes and matching variants', () => {
 });
 
 test('namesMatch does not confuse fat percentages with package sizes', () => {
+  assertMatchBothWays('Dairyland Milk 2%', 'Dairyland Milk 2 L', false);
+  assertMatchBothWays('Dairyland Milk 2% 2 L', 'Dairyland Milk 2 L', false);
   assertMatchBothWays('Dairyland Milk 2% 4 L', 'Dairyland Milk 2 L', false);
   assertMatchBothWays('Dairyland Milk 2% 2 L', 'Dairyland Milk 1% 2 L', false);
   assertMatchBothWays('Dairyland Milk 2% 2 L', 'Dairyland Milk 2% 2000 ml', true);

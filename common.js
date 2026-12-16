@@ -229,6 +229,16 @@ var CartRateCommon = (function () {
     return false;
   }
 
+  // A fat percentage and a package size are different numeric dimensions.
+  // Do not strip both and accidentally treat the remaining product names as
+  // identical when one side declares a percentage and the other a size.
+  function crossDimensionNumericConflict(a, b) {
+    var aPercent = Object.prototype.hasOwnProperty.call(a.variants, 'percent');
+    var bPercent = Object.prototype.hasOwnProperty.call(b.variants, 'percent');
+    return !!((aPercent && !bPercent && b.size) ||
+      (bPercent && !aPercent && a.size));
+  }
+
   function fuzzyNamesMatch(a, b) {
     if (!a || !b) return false;
     if (a === b) return true;
@@ -281,6 +291,7 @@ var CartRateCommon = (function () {
       }
     }
     if (variantsConflict(parsedA.variants, parsedB.variants)) return false;
+    if (crossDimensionNumericConflict(parsedA, parsedB)) return false;
 
     // Prefer the size/variant-stripped names, but keep the legacy fuzzy check
     // for otherwise compatible products whose names only differ by extra text.
