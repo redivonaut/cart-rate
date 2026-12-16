@@ -106,18 +106,142 @@ var CartRateCommon = (function () {
     return 1 - levenshtein(a, b) / maxLen;
   }
 
-  /**
-   * Do two product names refer to the same item?
-   * `confirmedMappings` maps normalized name -> normalized name and is checked
-   * first, so a user's "Confirm match" always wins.
-   */
-  function namesMatch(nameA, nameB, confirmedMappings) {
-    var a = normalizeName(nameA);
-    var b = normalizeName(nameB);
+  // Parse sizes from the original lower-cased name so decimal points and
+  // percent signs survive. Converted values are rounded to whole grams,
+  // millilitres, or counts and compared exactly.
+  var SIZE_RE = /(^|[^a-z0-9.])(\d+(?:\.\d+)?)\s*-?\s*(fl\.?\s*oz|fluid\s+ounces?|millilit(?:er|re)s?|kilograms?|pounds?|ounces?|packs?|counts?|lit(?:er|re)s?|grams?|ml|kg|lbs?|pk|ct|oz|l|g)(?![a-z])/;
+
+  // Small explicit variant allowlist; unknown words remain part of the core.
+  var VARIANT_DEFS = [
+    { phrase: 'extra virgin', family: 'style', value: 'extra-virgin' },
+    { phrase: 'gluten free', family: 'diet', value: 'gluten-free' },
+    { phrase: 'unsweetened', family: 'sweetener', value: 'unsweetened' },
+    { phrase: 'sweetened', family: 'sweetener', value: 'sweetened' },
+    { phrase: 'unsalted', family: 'salt', value: 'unsalted' },
+    { phrase: 'salted', family: 'salt', value: 'salted' },
+    { phrase: 'original', family: 'style', value: 'original' },
+    { phrase: 'regular', family: 'diet', value: 'regular' },
+    { phrase: 'whole', family: 'fat', value: 'whole' },
+    { phrase: 'skim', family: 'fat', value: 'skim' }
+  ];
+
+  function sizeUnitInfo(unit) {
+    var u = String(unit || '').replace(/\./g, '').replace(/\s+/g, ' ').trim();
+    if (u === 'fl oz' || u === 'fluid ounce' || u === 'fluid ounces') {
+      return { dimension: 'volume', factor: 29.5735295625 };
+    }
+    if (u === 'ml' || u === 'milliliter' || u === 'milliliters' ||
+        u === 'millilitre' || u === 'millilitres') {
+      return { dimension: 'volume', factor: 1 };
+    }
+    if (u === 'l' || u === 'liter' || u === 'liters' || u === 'litre' || u === 'litres') {
+      return { dimension: 'volume', factor: 1000 };
+    }
+    if (u === 'kg' || u === 'kilogram' || u === 'kilograms') {
+      return { dimension: 'mass', factor: 1000 };
+    }
+    if (u === 'g' || u === 'gram' || u === 'grams') {
+      return { dimension: 'mass', factor: 1 };
+    }
+    if (u === 'oz' || u === 'ounce' || u === 'ounces') {
+      return { dimension: 'mass', factor: 28.349523125 };
+    }
+    if (u === 'lb' || u === 'lbs' || u === 'pound' || u === 'pounds') {
+      return { dimension: 'mass', factor: 453.59237 };
+    }
+    if (u === 'pack' || u === 'packs' || u === 'pk' || u === 'ct' ||
+        u === 'count' || u === 'counts') {
+      return { dimension: 'count', factor: 1 };
+    }
+    return null;
+  }
+
+  function parseSize(text) {
+    var match = SIZE_RE.exec(text);
+    if (!match) return null;
+    var info = sizeUnitInfo(match[3]);
+    if (!info) return null;
+    var amount = parseFloat(match[2]);
+    if (!isFinite(amount) || amount <= 0) return null;
+    var value = Math.round(amount * info.factor);
+    if (!value) return null;
+    return {
+      dimension: info.dimension,
+      value: value,
+      start: match.index + match[1].length,
+      end: match.index + match[0].length
+    };
+  }
+
+  function addVariant(variants, family, value) {
+    if (!variants[family]) variants[family] = [];
+    if (variants[family].indexOf(value) === -1) variants[family].push(value);
+  }
+
+  function parseVariants(text) {
+    var working = String(text || '');
+    var variants = {};
+    var i;
+    for (i = 0; i < VARIANT_DEFS.length; i++) {
+      (function (def) {
+        var phrasePattern = def.phrase
+          .replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+          .replace(/\s+/g, '[\\s-]+');
+        var re = new RegExp('(^|[^a-z0-9])' + phrasePattern + '(?![a-z0-9])', 'g');
+        working = working.replace(re, function (match, prefix) {
+          addVariant(variants, def.family, def.value);
+          return prefix + ' ';
+        });
+      })(VARIANT_DEFS[i]);
+    }
+    var percentRe = /(^|[^a-z0-9.])(\d+(?:\.\d+)?)\s*%/g;
+    working = working.replace(percentRe, function (match, prefix, raw) {
+      addVariant(variants, 'percent', String(Number(raw)) + '%');
+      return prefix + ' ';
+    });
+    return { variants: variants, cleaned: working };
+  }
+
+  function parseProduct(name) {
+    var lower = String(name || '').toLowerCase();
+    var parsedSize = parseSize(lower);
+    var working = lower;
+    if (parsedSize) {
+      working = working.slice(0, parsedSize.start) + ' ' + working.slice(parsedSize.end);
+    }
+    var parsedVariants = parseVariants(working);
+    return {
+      size: parsedSize ? { dimension: parsedSize.dimension, value: parsedSize.value } : null,
+      variants: parsedVariants.variants,
+      base: normalizeName(parsedVariants.cleaned)
+    };
+  }
+
+  function variantsConflict(a, b) {
+    var families = Object.keys(a);
+    for (var i = 0; i < families.length; i++) {
+      var family = families[i];
+      if (!Object.prototype.hasOwnProperty.call(b, family)) continue;
+      if (a[family].slice().sort().join('|') !== b[family].slice().sort().join('|')) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  // A fat percentage and a package size are different numeric dimensions.
+  // Do not strip both and accidentally treat the remaining product names as
+  // identical when one side declares a percentage and the other a size.
+  function crossDimensionNumericConflict(a, b) {
+    var aPercent = Object.prototype.hasOwnProperty.call(a.variants, 'percent');
+    var bPercent = Object.prototype.hasOwnProperty.call(b.variants, 'percent');
+    return !!((aPercent && !bPercent && b.size) ||
+      (bPercent && !aPercent && a.size));
+  }
+
+  function fuzzyNamesMatch(a, b) {
     if (!a || !b) return false;
     if (a === b) return true;
-
-    if (confirmedMappings && (confirmedMappings[a] === b || confirmedMappings[b] === a)) return true;
 
     var aTokens = a.split(' ');
     var bTokens = b.split(' ');
@@ -142,6 +266,36 @@ var CartRateCommon = (function () {
       return keyA.indexOf(keyB.slice(0, 15)) !== -1 || keyB.indexOf(keyA.slice(0, 15)) !== -1;
     }
     return false;
+  }
+
+  /**
+   * Do two product names refer to the same item?
+   * `confirmedMappings` maps normalized name -> normalized name and is checked
+   * first, so a user's "Confirm match" always wins.
+   */
+  function namesMatch(nameA, nameB, confirmedMappings) {
+    var a = normalizeName(nameA);
+    var b = normalizeName(nameB);
+    if (!a || !b) return false;
+    if (a === b) return true;
+
+    if (confirmedMappings && (confirmedMappings[a] === b || confirmedMappings[b] === a)) return true;
+
+    var parsedA = parseProduct(nameA);
+    var parsedB = parseProduct(nameB);
+
+    if (parsedA.size && parsedB.size) {
+      if (parsedA.size.dimension !== parsedB.size.dimension ||
+          parsedA.size.value !== parsedB.size.value) {
+        return false;
+      }
+    }
+    if (variantsConflict(parsedA.variants, parsedB.variants)) return false;
+    if (crossDimensionNumericConflict(parsedA, parsedB)) return false;
+
+    // Prefer the size/variant-stripped names, but keep the legacy fuzzy check
+    // for otherwise compatible products whose names only differ by extra text.
+    return fuzzyNamesMatch(parsedA.base, parsedB.base) || fuzzyNamesMatch(a, b);
   }
 
   // Stored unitPrice is ALWAYS per 100 g. The `unit` setting only affects display,

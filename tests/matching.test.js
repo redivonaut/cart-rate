@@ -10,6 +10,11 @@ function test(name, fn) {
   console.log('ok - ' + name);
 }
 
+function assertMatchBothWays(a, b, expected, mappings) {
+  assert.strictEqual(C.namesMatch(a, b, mappings), expected, a + ' vs ' + b);
+  assert.strictEqual(C.namesMatch(b, a, mappings), expected, b + ' vs ' + a);
+}
+
 test('normalizeName strips punctuation and collapses spaces', () => {
   assert.strictEqual(
     C.normalizeName("Kellogg's  Rice Krispies, 440 g!"),
@@ -34,14 +39,84 @@ test('namesMatch honours confirmed mappings keyed by normalized name', () => {
 });
 
 test('namesMatch links same brand with contained core name', () => {
-  assert.strictEqual(
-    C.namesMatch('PC Blue Menu Chicken Broth 900 ml', 'PC Blue Menu Chicken Broth'),
-    true
-  );
+  assertMatchBothWays('PC Blue Menu Chicken Broth 900 ml', 'PC Blue Menu Chicken Broth', true);
+});
+
+test('namesMatch stays permissive when only one side declares a variant', () => {
+  assertMatchBothWays('Oat Milk Unsweetened 1 L', 'Oat Milk 1 L', true);
+  assertMatchBothWays('Dairyland Milk 2%', 'Dairyland Milk', true);
+  assertMatchBothWays('Dairyland Milk 2% 2 L', 'Dairyland Milk 2%', true);
 });
 
 test('namesMatch rejects different products', () => {
-  assert.strictEqual(C.namesMatch('Bananas', 'AA Batteries 4 pack'), false);
+  assertMatchBothWays('Bananas', 'AA Batteries 4 pack', false);
+});
+
+test('namesMatch rejects different package sizes', () => {
+  [
+    ['Kirkland Signature Whole Milk 2 L', 'Kirkland Signature Whole Milk 4 L'],
+    ["Kellogg's Corn Flakes 375 g", "Kellogg's Corn Flakes 750 g"],
+    ["President's Choice White Bread 570 g", "President's Choice White Bread 227 g"],
+    ['Eggs 6 pack', 'Eggs 12 pack'],
+    ['Spring Water 500 ml', 'Spring Water 500 g']
+  ].forEach(([a, b]) => assertMatchBothWays(a, b, false));
+});
+
+test('namesMatch normalizes equivalent package sizes to whole base units', () => {
+  assertMatchBothWays('Spring Water 500 ml', 'Spring Water 0.5 L', true);
+  assertMatchBothWays('All-Purpose Flour 1 lb', 'All-Purpose Flour 454 g', true);
+  assertMatchBothWays('All-Purpose Flour 8 oz', 'All-Purpose Flour 227 g', true);
+  assertMatchBothWays('All-Purpose Flour 8 oz', 'All-Purpose Flour 228 g', false);
+  assertMatchBothWays('Eggs 6 pack', 'Eggs 6 ct', true);
+});
+
+test('namesMatch rejects known conflicting variants', () => {
+  assertMatchBothWays(
+    'Kirkland Signature Whole Milk 2 L',
+    'Kirkland Signature Skim Milk 2 L',
+    false
+  );
+  assertMatchBothWays('Corn Flakes Regular 500 g', 'Corn Flakes Gluten-Free 500 g', false);
+  assertMatchBothWays('Olive Oil Original 1 L', 'Olive Oil Extra Virgin 1 L', false);
+  assertMatchBothWays('Coffee Unsweetened 340 g', 'Coffee Sweetened 340 g', false);
+});
+
+test('namesMatch accepts compatible sizes and matching variants', () => {
+  assertMatchBothWays(
+    'Kirkland Signature Whole Milk 2 L',
+    'Kirkland Signature Whole Milk 2000 ml',
+    true
+  );
+  assertMatchBothWays('Olive Oil Extra Virgin 1 L', 'Olive Oil Extra-Virgin 1000 ml', true);
+});
+
+test('namesMatch does not confuse fat percentages with package sizes', () => {
+  assertMatchBothWays('Dairyland Milk 2%', 'Dairyland Milk 2 L', false);
+  assertMatchBothWays('Dairyland Milk 2% 2 L', 'Dairyland Milk 2 L', false);
+  assertMatchBothWays('Dairyland Milk 2% 4 L', 'Dairyland Milk 2 L', false);
+  assertMatchBothWays('Dairyland Milk 2% 2 L', 'Dairyland Milk 1% 2 L', false);
+  assertMatchBothWays('Dairyland Milk 2% 2 L', 'Dairyland Milk 2% 2000 ml', true);
+});
+
+test('namesMatch lets confirmed mappings override size and variant checks', () => {
+  const small = 'Kirkland Signature Whole Milk 2 L';
+  const large = 'Kirkland Signature Whole Milk 4 L';
+  const crossSize = {};
+  crossSize[C.normalizeName(small)] = C.normalizeName(large);
+  crossSize[C.normalizeName(large)] = C.normalizeName(small);
+  assertMatchBothWays(small, large, false);
+  assertMatchBothWays(small, large, true, crossSize);
+
+  const whole = 'Kirkland Signature Whole Milk 2 L';
+  const skim = 'Kirkland Signature Skim Milk 2 L';
+  const crossVariant = {};
+  crossVariant[C.normalizeName(whole)] = C.normalizeName(skim);
+  crossVariant[C.normalizeName(skim)] = C.normalizeName(whole);
+  assertMatchBothWays(whole, skim, true, crossVariant);
+});
+
+test('namesMatch preserves fuzzy matching for otherwise compatible products', () => {
+  assertMatchBothWays('Cheerios 500 g', 'Cheerios 500 g Family Size', true);
 });
 
 test('per100g converts grams and kilograms', () => {
